@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Kabupaten Paser</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --orange:#ED7D31; --orange-dark:#C0501E; --brown:#8A3612; --red:#C0392B;
+    --bg:#F4F1EA; --card:#FFFFFF; --ink:#2B2420; --muted:#7A6F63; --line:#E7E0D4;
+    --blue:#2a78d6; --green:#1baf7a; --gold:#eda100; --darkgreen:#1e7d3a; --purple:#4a3aa7; --pink:#e87ba4;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Segoe UI',Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink);}
+  .app{display:grid; grid-template-columns:220px 1fr; min-height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--orange-dark),#9c3f16); color:#fff; padding:20px 14px; position:sticky; top:0; height:100vh; overflow-y:auto;}
+  .sidebar h1{font-size:15px; font-weight:700; letter-spacing:.4px; margin:0 0 4px;}
+  .sidebar .sub{font-size:11px; opacity:.75; margin-bottom:18px;}
+  .nav-item{display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:8px; margin-bottom:6px; cursor:pointer; font-size:13px; font-weight:500; opacity:.9; transition:.15s;}
+  .nav-item:hover{background:rgba(255,255,255,.12);}
+  .nav-item.active{background:#fff; color:var(--brown); opacity:1;}
+  .nav-item .ic{width:18px; text-align:center;}
+  .main{padding:0; min-width:0;}
+  .page{display:none; animation:fade .25s ease;}
+  .page.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+  .header{background:linear-gradient(90deg,var(--orange),#f0985c); color:#fff; padding:18px 28px; font-size:20px; font-weight:700; letter-spacing:.3px;}
+  .content{padding:20px 28px 40px;}
+  .grid{display:grid; gap:16px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-2{grid-template-columns:1.2fr 1fr;}
+  .grid-2e{grid-template-columns:1fr 1fr;}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  @media (max-width:1000px){.grid-4{grid-template-columns:repeat(2,1fr);} .grid-2{grid-template-columns:1fr;} .grid-2e{grid-template-columns:1fr;} .grid-3{grid-template-columns:1fr;}}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card h3{margin:0 0 12px; font-size:14px; color:var(--brown); font-weight:700;}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
+  .kpi .label{font-size:11.5px; color:var(--muted); margin-bottom:6px;}
+  .kpi .value{font-size:21px; font-weight:700; color:var(--ink);}
+  .kpi.accent{background:linear-gradient(135deg,#FDEEE3,#FCE3D0); border-color:#f0c49f;}
+  .kpi.accent .value{color:var(--brown);}
+  .chart-wrap{position:relative; height:250px;}
+  .chart-wrap.tall{height:320px;}
+  .chart-wrap.xtall{height:380px;}
+  .map-box{height:340px; border-radius:10px;}
+  table.data-table{width:100%; border-collapse:collapse; font-size:12px;}
+  table.data-table th{background:#FBF3EA; color:var(--brown); text-align:left; padding:7px 8px; font-weight:700; position:sticky; top:0; white-space:nowrap;}
+  table.data-table td{padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap;}
+  table.data-table tr:hover td{background:#FFFAF4;}
+  .table-scroll{max-height:380px; overflow:auto; border:1px solid var(--line); border-radius:8px;}
+  .toolbar{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+  .toolbar select, .toolbar input{padding:7px 10px; border:1px solid var(--line); border-radius:8px; font-size:12.5px; background:#fff; font-family:inherit;}
+  .toolbar input{min-width:200px;}
+  .status-badge{padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; white-space:nowrap;}
+  .status-Selesai{background:#E3F6EC; color:#1e7d3a;}
+  .status-Berjalan{background:#FFF3D6; color:#946200;}
+  .status-Direncanakan{background:#EDEBFB; color:#4a3aa7;}
+  .note{font-size:11px; color:var(--muted); margin-top:14px;}
+  .legend-row{display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-size:11.5px; color:var(--muted);}
+  .legend-dot{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:middle;}
+  .pagination{display:flex; gap:6px; align-items:center; justify-content:flex-end; margin-top:10px; font-size:12px;}
+  .pagination button{border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 10px; cursor:pointer; font-family:inherit;}
+  .pagination button:disabled{opacity:.4; cursor:default;}
+  .csr-highlight{border:2px solid var(--orange);}
+  .section-label{font-size:12px; font-weight:700; color:var(--brown); margin:22px 0 -4px;}
+  .desa-picker{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;}
+  .desa-picker select{padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-size:13px; background:#fff; font-family:inherit; min-width:260px;}
+  .desa-picker label{font-size:12.5px; font-weight:700; color:var(--brown);}
+  .desa-summary-empty{color:var(--muted); font-size:12.5px; padding:18px 4px; text-align:center;}
+  .desa-summary-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:14px 0;}
+  @media (max-width:1000px){.desa-summary-grid{grid-template-columns:repeat(2,1fr);}}
+  .desa-summary-body{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:1000px){.desa-summary-body{grid-template-columns:1fr;}}
+  .desa-program-list{display:flex; flex-direction:column; gap:8px; max-height:300px; overflow:auto; padding-right:4px;}
+  .desa-program-item{border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px;}
+  .desa-program-item .top{display:flex; justify-content:space-between; gap:8px; font-weight:700; color:var(--brown);}
+  .desa-program-item .meta{color:var(--muted); margin-top:3px;}
+  .map-note{font-size:11px; color:var(--muted); margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="sidebar">
+    <h1>KABUPATEN PASER</h1>
+    <div class="sub">Dashboard Statistik &amp; CSR</div>
+    <div class="nav-item active" data-page="beranda"><span class="ic">&#8962;</span> Beranda</div>
+    <div class="nav-item" data-page="penduduk"><span class="ic">&#128101;</span> Penduduk</div>
+    <div class="nav-item" data-page="kemiskinan"><span class="ic">&#128200;</span> Kemiskinan</div>
+    <div class="nav-item" data-page="kesehatan"><span class="ic">&#10010;</span> Kesehatan</div>
+    <div class="nav-item" data-page="pendidikan"><span class="ic">&#127891;</span> Pendidikan</div>
+    <div class="nav-item" data-page="tenagakerja"><span class="ic">&#128188;</span> Tenaga Kerja</div>
+    <div class="nav-item" data-page="csr"><span class="ic">&#129309;</span> Dana CSR</div>
+
+    <div style="margin-top:22px; padding-top:16px; border-top:1px solid rgba(255,255,255,.18);">
+      <div style="font-size:11px; font-weight:700; letter-spacing:.4px; opacity:.75; margin-bottom:8px;">SUMBER DATA</div>
+      <input type="file" id="fileUpdateData" accept=".xlsx" style="display:none">
+      <button type="button" id="btnUpdateData" style="width:100%; padding:9px 10px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.1); color:#fff; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; margin-bottom:6px;">&#128228; Update Data (.xlsx)</button>
+      <button type="button" id="btnResetData" style="width:100%; padding:8px 10px; border:1px solid rgba(255,255,255,.25); background:transparent; color:#fff; opacity:.85; border-radius:8px; font-size:11.5px; cursor:pointer;">&#8630; Reset ke Data Bawaan</button>
+      <div id="dataStatusText" style="font-size:10.5px; opacity:.7; margin-top:8px; line-height:1.4;"></div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- BERANDA -->
+    <div class="page active" id="page-beranda">
+      <div class="header">BERANDA — PROFIL KABUPATEN PASER</div>
+      <div class="content">
+        <div class="grid grid-4" id="beranda-kpi"></div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2">
+          <div class="card"><h3>Peta Sebaran Penduduk per Kecamatan</h3><div id="mapBeranda" class="map-box"></div></div>
+          <div class="card"><h3>Jumlah Penduduk per Kecamatan</h3><div class="chart-wrap xtall"><canvas id="chartBerandaPenduduk"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-3">
+          <div class="card"><h3>Tren Kemiskinan (%)</h3><div class="chart-wrap"><canvas id="chartBerandaKemiskinan"></canvas></div></div>
+          <div class="card"><h3>TPAK vs TPT (%)</h3><div class="chart-wrap"><canvas id="chartBerandaTK"></canvas></div></div>
+          <div class="card"><h3>Status Program CSR</h3><div class="chart-wrap"><canvas id="chartBerandaCSR"></canvas></div></div>
+        </div>
+        <div class="note">Kartu &amp; chart Dana CSR bersumber dari data simulasi/dummy. Kartu lain bersumber dari sheet data resmi Kabupaten Paser (BPS).</div>
+      </div>
+    </div>
+
+    <!-- PENDUDUK -->
+    <div class="page" id="page-penduduk">
+      <div class="header">PENDUDUK — KABUPATEN PASER</div>
+      <div class="content">
+        <div class="grid grid-2">
+          <div class="card"><h3>Peta Sebaran Penduduk per Kecamatan</h3><div id="mapPenduduk" class="map-box"></div></div>
+          <div class="card"><h3>Jumlah Penduduk per Kecamatan (Jiwa)</h3><div class="chart-wrap tall"><canvas id="chartPendudukBar"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-3">
+          <div class="card"><h3>Penduduk Laki-laki vs Perempuan</h3><div class="chart-wrap"><canvas id="chartLakiPerempuan"></canvas></div></div>
+          <div class="card"><h3>Laju Pertumbuhan Penduduk (%)</h3><div class="chart-wrap"><canvas id="chartLaju"></canvas></div></div>
+          <div class="card"><h3>Rasio Jenis Kelamin</h3><div class="chart-wrap"><canvas id="chartSexRatio"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card">
+          <h3>Distribusi Penduduk per Kecamatan (%)</h3>
+          <div class="chart-wrap tall"><canvas id="chartDistribusi"></canvas></div>
+        </div>
+        <div class="note">Total penduduk Kabupaten Paser: <b id="pendudukTotalTxt"></b> jiwa. Sumber: BPS Kabupaten Paser.</div>
+      </div>
+    </div>
+
+    <!-- KEMISKINAN -->
+    <div class="page" id="page-kemiskinan">
+      <div class="header">KEMISKINAN — KABUPATEN PASER</div>
+      <div class="content">
+        <div class="grid grid-4" id="kemiskinan-kpi"></div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2">
+          <div class="card"><h3>Peta Wilayah Kabupaten Paser</h3><div id="mapKemiskinan" class="map-box"></div>
+            <div class="map-note">Data kemiskinan hanya tersedia di tingkat kabupaten (belum per kecamatan). Peta menampilkan konteks wilayah dan ringkasan angka terkini pada penanda pusat kabupaten.</div>
+          </div>
+          <div class="card"><h3>Perubahan Persentase Kemiskinan Tahun ke Tahun (poin %)</h3><div class="chart-wrap tall"><canvas id="chartKemiskinanDelta"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2e">
+          <div class="card"><h3>Jumlah &amp; Persentase Penduduk Miskin 2020–2024</h3><div class="chart-wrap tall"><canvas id="chartKemiskinanPersen"></canvas></div></div>
+          <div class="card"><h3>Garis Kemiskinan per Tahun (Rp/kapita/bulan)</h3><div class="chart-wrap tall"><canvas id="chartGarisKemiskinan"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card"><h3>Indeks Kedalaman &amp; Keparahan Kemiskinan (P1, P2)</h3><div class="chart-wrap tall"><canvas id="chartP1P2"></canvas></div></div>
+        <div class="note">Data berbasis Kabupaten Paser per tahun (tidak tersedia rincian per kecamatan). Sumber: BPS Kabupaten Paser.</div>
+      </div>
+    </div>
+
+    <!-- KESEHATAN -->
+    <div class="page" id="page-kesehatan">
+      <div class="header">KESEHATAN — KABUPATEN PASER</div>
+      <div class="content">
+        <div class="grid grid-4" id="kesehatan-kpi"></div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2">
+          <div class="card"><h3>Peta Sebaran Fasilitas Kesehatan</h3><div id="mapKesehatan" class="map-box"></div></div>
+          <div class="card"><h3>Fasilitas Kesehatan Utama per Kecamatan</h3><div class="chart-wrap tall"><canvas id="chartFasilitasUtama"></canvas></div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--red)"></span>RS</span>
+              <span><span class="legend-dot" style="background:var(--blue)"></span>Puskesmas</span>
+              <span><span class="legend-dot" style="background:var(--green)"></span>Pustu</span>
+              <span><span class="legend-dot" style="background:var(--gold)"></span>Poskesdes</span>
+            </div>
+          </div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2e">
+          <div class="card"><h3>Fasilitas Pendukung per Kecamatan</h3><div class="chart-wrap tall"><canvas id="chartFasilitasPendukung"></canvas></div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--gold)"></span>Posyandu</span>
+              <span><span class="legend-dot" style="background:var(--purple)"></span>Klinik</span>
+              <span><span class="legend-dot" style="background:var(--pink)"></span>Apotek</span>
+            </div>
+          </div>
+          <div class="card"><h3>Tenaga Kesehatan per Kecamatan</h3><div class="chart-wrap tall"><canvas id="chartTenagaKesehatan"></canvas></div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--red)"></span>Dokter</span>
+              <span><span class="legend-dot" style="background:var(--blue)"></span>Dokter Gigi</span>
+              <span><span class="legend-dot" style="background:var(--purple)"></span>Bidan</span>
+              <span><span class="legend-dot" style="background:var(--darkgreen)"></span>Perawat</span>
+              <span><span class="legend-dot" style="background:var(--gold)"></span>Farmasi</span>
+            </div>
+          </div>
+        </div>
+        <div class="section-label">Tabel Rincian Fasilitas &amp; Tenaga Kesehatan per Kecamatan</div>
+        <div style="height:10px"></div>
+        <div class="card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Kecamatan</th><th>RS</th><th>Puskesmas</th><th>Pustu</th><th>Poskesdes</th><th>Posyandu</th><th>Klinik</th><th>Apotek</th><th>Dokter</th><th>Dokter Gigi</th><th>Bidan</th><th>Perawat</th><th>Farmasi</th></tr></thead>
+              <tbody id="kesehatanTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="note">Sumber: sheet Data Kesehatan Kabupaten Paser.</div>
+      </div>
+    </div>
+
+    <!-- PENDIDIKAN -->
+    <div class="page" id="page-pendidikan">
+      <div class="header">PENDIDIKAN — KABUPATEN PASER</div>
+      <div class="content">
+        <div class="grid grid-4" id="pendidikan-kpi"></div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2">
+          <div class="card"><h3>Peta Sebaran Sekolah per Kecamatan</h3><div id="mapPendidikan" class="map-box"></div></div>
+          <div class="card"><h3>Proporsi Jenjang Sekolah Se-Kabupaten</h3><div class="chart-wrap tall"><canvas id="chartProporsiJenjang"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2">
+          <div class="card"><h3>Jumlah Sekolah per Jenjang per Kecamatan</h3><div class="chart-wrap tall"><canvas id="chartSekolah"></canvas></div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--blue)"></span>SD</span>
+              <span><span class="legend-dot" style="background:var(--green)"></span>SMP</span>
+              <span><span class="legend-dot" style="background:var(--gold)"></span>SMA</span>
+              <span><span class="legend-dot" style="background:var(--purple)"></span>SMK</span>
+            </div>
+          </div>
+          <div class="card"><h3>Jumlah Guru per Jenjang per Kecamatan</h3><div class="chart-wrap tall"><canvas id="chartGuru"></canvas></div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--blue)"></span>SD</span>
+              <span><span class="legend-dot" style="background:var(--green)"></span>SMP</span>
+              <span><span class="legend-dot" style="background:var(--gold)"></span>SMA</span>
+              <span><span class="legend-dot" style="background:var(--purple)"></span>SMK</span>
+            </div>
+          </div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2e">
+          <div class="card"><h3>Jumlah Murid per Jenjang per Kecamatan</h3><div class="chart-wrap tall"><canvas id="chartMurid"></canvas></div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--blue)"></span>SD</span>
+              <span><span class="legend-dot" style="background:var(--green)"></span>SMP</span>
+              <span><span class="legend-dot" style="background:var(--gold)"></span>SMA</span>
+              <span><span class="legend-dot" style="background:var(--purple)"></span>SMK</span>
+            </div>
+          </div>
+          <div class="card"><h3>Rasio Murid : Guru (Semua Jenjang)</h3><div class="chart-wrap tall"><canvas id="chartRasioMuridGuru"></canvas></div></div>
+        </div>
+        <div class="section-label">Tabel Rincian Pendidikan per Kecamatan</div>
+        <div style="height:10px"></div>
+        <div class="card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Kecamatan</th><th>SD</th><th>Guru SD</th><th>Murid SD</th><th>SMP</th><th>Guru SMP</th><th>Murid SMP</th><th>SMA</th><th>Guru SMA</th><th>Murid SMA</th><th>SMK</th><th>Guru SMK</th><th>Murid SMK</th></tr></thead>
+              <tbody id="pendidikanTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="note">Kolom "-" pada data asli (tidak ada SMK di sejumlah kecamatan) dihitung sebagai 0. Sumber: sheet Data Pendidikan.</div>
+      </div>
+    </div>
+
+    <!-- TENAGA KERJA -->
+    <div class="page" id="page-tenagakerja">
+      <div class="header">TENAGA KERJA — KABUPATEN PASER</div>
+      <div class="content">
+        <div class="grid grid-4" id="tk-kpi"></div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2">
+          <div class="card"><h3>Peta Wilayah Kabupaten Paser</h3><div id="mapTenagaKerja" class="map-box"></div>
+            <div class="map-note">Data tenaga kerja hanya tersedia di tingkat kabupaten (belum per kecamatan). Peta menampilkan konteks wilayah dan ringkasan angka terkini pada penanda pusat kabupaten.</div>
+          </div>
+          <div class="card"><h3>Komposisi Angkatan Kerja (Tahun Terakhir)</h3><div class="chart-wrap tall"><canvas id="chartKomposisiTK"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2e">
+          <div class="card"><h3>TPAK vs TPT 2020–2024 (%)</h3><div class="chart-wrap tall"><canvas id="chartTPAKTPT"></canvas></div></div>
+          <div class="card"><h3>Bekerja vs Penganggur 2020–2024</h3><div class="chart-wrap tall"><canvas id="chartBekerja"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card"><h3>Penduduk Usia Kerja vs Angkatan Kerja</h3><div class="chart-wrap tall"><canvas id="chartUsiaKerja"></canvas></div></div>
+        <div class="note">Sumber: sheet Data Tenaga Kerja Kabupaten Paser.</div>
+      </div>
+    </div>
+
+    <!-- DANA CSR -->
+    <div class="page" id="page-csr">
+      <div class="header">DANA CSR — TINGKAT DESA (DATA SIMULASI)</div>
+      <div class="content">
+        <div class="grid grid-4" id="csr-kpi"></div>
+        <div style="height:16px"></div>
+        <div class="toolbar">
+          <select id="filterLokasiBinaan"><option value="">Semua Lokasi Binaan</option></select>
+          <select id="filterDesa"><option value="">Semua Desa/Kelurahan</option></select>
+          <select id="filterTahun"><option value="">Semua Tahun</option></select>
+          <select id="filterKategori"><option value="">Semua Kategori</option></select>
+          <select id="filterStatus"><option value="">Semua Status</option></select>
+          <input id="filterSearch" type="text" placeholder="Cari nama program / perusahaan...">
+          <button id="resetFilter" type="button" style="padding:7px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer;">Reset Filter</button>
+        </div>
+        <div class="grid grid-2">
+          <div class="card"><h3>Peta Sebaran Anggaran CSR per Kecamatan</h3><div id="mapCSR" class="map-box"></div></div>
+          <div class="card"><h3>Anggaran CSR per Lokasi Binaan</h3><div class="chart-wrap tall"><canvas id="chartCSRLokasiBinaan"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="grid grid-2e">
+          <div class="card"><h3>Anggaran per Kategori Program</h3><div class="chart-wrap tall"><canvas id="chartCSRKategori"></canvas></div></div>
+          <div class="card"><h3>Anggaran per Tahun Pelaksanaan</h3><div class="chart-wrap tall"><canvas id="chartCSRTahun"></canvas></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card">
+          <h3>Status Program CSR</h3>
+          <div class="chart-wrap"><canvas id="chartCSRStatus"></canvas></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card csr-highlight">
+          <h3>Detail Program CSR (<span id="csrCount"></span> program ditemukan)</h3>
+          <div class="table-scroll">
+            <table class="data-table" id="csrTable">
+              <thead><tr>
+                <th>Lokasi Binaan</th><th>Desa</th><th>Program</th><th>Kategori</th><th>Perusahaan</th><th>Tahun</th><th>Anggaran</th><th>Penerima</th><th>Status</th>
+              </tr></thead>
+              <tbody id="csrTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <button id="prevPage" type="button">&laquo; Sebelumnya</button>
+            <span id="pageInfo"></span>
+            <button id="nextPage" type="button">Berikutnya &raquo;</button>
+          </div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card csr-highlight">
+          <h3>Ringkasan Dana CSR per Desa/Kelurahan</h3>
+          <div class="desa-picker">
+            <label for="desaSummarySelect">Pilih Desa/Kelurahan:</label>
+            <select id="desaSummarySelect"><option value="">— Pilih desa/kelurahan —</option></select>
+          </div>
+          <div id="desaSummaryResult">
+            <div class="desa-summary-empty">Pilih salah satu desa/kelurahan pada dropdown di atas untuk melihat ringkasan lengkap Dana CSR di desa tersebut (total anggaran, jumlah program, penerima manfaat, dan rincian program).</div>
+          </div>
+        </div>
+        <div class="note">⚠️ Seluruh data pada halaman ini adalah <b>data simulasi/dummy</b> — belum merepresentasikan data riil Dana CSR Kabupaten Paser. Nama desa/kecamatan menggunakan data administratif resmi; nilai anggaran, perusahaan, dan status program bersifat fiktif untuk keperluan pengembangan tampilan dashboard.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const DEFAULT_DATA = {"penduduk": [{"kecamatan": "Batu Sopang", "jumlah": 30817.0, "laki": 16220.0, "perempuan": 14597.0, "distribusi": 9.65, "laju": 3.16, "sexRatio": 111.0, "lat": -1.8297, "lng": 115.923}, {"kecamatan": "Muara Samu", "jumlah": 8242.0, "laki": 4400.0, "perempuan": 3842.0, "distribusi": 2.6, "laju": 2.56, "sexRatio": 115.0, "lat": -2.0158, "lng": 115.9356}, {"kecamatan": "Batu Engau", "jumlah": 22123.0, "laki": 11758.0, "perempuan": 10365.0, "distribusi": 6.91, "laju": 3.37, "sexRatio": 113.0, "lat": -2.2289, "lng": 116.0757}, {"kecamatan": "Tanjung Harapan", "jumlah": 10946.0, "laki": 5747.0, "perempuan": 5199.0, "distribusi": 3.44, "laju": 2.87, "sexRatio": 111.0, "lat": -2.2122, "lng": 116.59}, {"kecamatan": "Paser Belengkong", "jumlah": 32298.0, "laki": 16652.0, "perempuan": 15646.0, "distribusi": 10.28, "laju": 1.42, "sexRatio": 106.0, "lat": -1.9563, "lng": 116.2081}, {"kecamatan": "Tanah Grogot", "jumlah": 88841.0, "laki": 45142.0, "perempuan": 43699.0, "distribusi": 28.17, "laju": 1.86, "sexRatio": 103.0, "lat": -1.9126, "lng": 116.1982}, {"kecamatan": "Kuaro", "jumlah": 32572.0, "laki": 16726.0, "perempuan": 15846.0, "distribusi": 10.43, "laju": 0.85, "sexRatio": 106.0, "lat": -1.8194, "lng": 116.0824}, {"kecamatan": "Long Ikis", "jumlah": 44993.0, "laki": 23224.0, "perempuan": 21769.0, "distribusi": 14.38, "laju": 1.06, "sexRatio": 107.0, "lat": -1.5824, "lng": 116.1996}, {"kecamatan": "Muara Komam", "jumlah": 14758.0, "laki": 7769.0, "perempuan": 6989.0, "distribusi": 5.17, "laju": 1.27, "sexRatio": 111.0, "lat": -1.6761, "lng": 115.7906}, {"kecamatan": "Long Kali", "jumlah": 29443.0, "laki": 15430.0, "perempuan": 14013.0, "distribusi": 8.97, "laju": 0.62, "sexRatio": 110.0, "lat": -1.4304, "lng": 116.3565}], "pendudukTotal": 315033.0, "kemiskinan": [{"tahun": "2020", "jumlah": 26.77, "persen": 9.83, "garis": 515414.0, "p1": 1.04, "p2": 0.21}, {"tahun": "2021", "jumlah": 27.56, "persen": 9.99, "garis": 527659.0, "p1": 1.37, "p2": 0.32}, {"tahun": "2022", "jumlah": 27.02, "persen": 9.43, "garis": 556371.0, "p1": 1.35, "p2": 0.29}, {"tahun": "2023", "jumlah": 26.39, "persen": 9.11, "garis": 600332.0, "p1": 1.04, "p2": 0.19}, {"tahun": "2024", "jumlah": 25.28, "persen": 8.63, "garis": 634259.0, "p1": 0.86, "p2": 0.17}], "kesehatan": [{"kecamatan": "Batu Sopang", "rs": 1.0, "puskesmas": 2.0, "pustu": 5.0, "poskesdes": 4.0, "posyandu": 34.0, "klinik": 3.0, "apotek": 4.0, "dokter": 18.0, "doktergigi": 2.0, "bidan": 24.0, "perawat": 38.0, "farmasi": 6.0}, {"kecamatan": "Muara Samu", "rs": 0.0, "puskesmas": 1.0, "pustu": 3.0, "poskesdes": 3.0, "posyandu": 17.0, "klinik": 1.0, "apotek": 1.0, "dokter": 6.0, "doktergigi": 1.0, "bidan": 12.0, "perawat": 19.0, "farmasi": 2.0}, {"kecamatan": "Batu Engau", "rs": 0.0, "puskesmas": 1.0, "pustu": 2.0, "poskesdes": 2.0, "posyandu": 14.0, "klinik": 1.0, "apotek": 1.0, "dokter": 5.0, "doktergigi": 1.0, "bidan": 10.0, "perawat": 16.0, "farmasi": 2.0}, {"kecamatan": "Tanjung Harapan", "rs": 0.0, "puskesmas": 1.0, "pustu": 3.0, "poskesdes": 3.0, "posyandu": 19.0, "klinik": 1.0, "apotek": 2.0, "dokter": 7.0, "doktergigi": 1.0, "bidan": 14.0, "perawat": 21.0, "farmasi": 3.0}, {"kecamatan": "Paser Belengkong", "rs": 0.0, "puskesmas": 2.0, "pustu": 4.0, "poskesdes": 4.0, "posyandu": 27.0, "klinik": 2.0, "apotek": 2.0, "dokter": 11.0, "doktergigi": 1.0, "bidan": 18.0, "perawat": 29.0, "farmasi": 4.0}, {"kecamatan": "Tanah Grogot", "rs": 2.0, "puskesmas": 4.0, "pustu": 7.0, "poskesdes": 6.0, "posyandu": 47.0, "klinik": 9.0, "apotek": 12.0, "dokter": 60.0, "doktergigi": 8.0, "bidan": 42.0, "perawat": 90.0, "farmasi": 15.0}, {"kecamatan": "Kuaro", "rs": 0.0, "puskesmas": 2.0, "pustu": 4.0, "poskesdes": 4.0, "posyandu": 25.0, "klinik": 2.0, "apotek": 3.0, "dokter": 12.0, "doktergigi": 2.0, "bidan": 18.0, "perawat": 30.0, "farmasi": 4.0}, {"kecamatan": "Long Ikis", "rs": 1.0, "puskesmas": 2.0, "pustu": 5.0, "poskesdes": 4.0, "posyandu": 31.0, "klinik": 3.0, "apotek": 3.0, "dokter": 16.0, "doktergigi": 2.0, "bidan": 22.0, "perawat": 35.0, "farmasi": 5.0}, {"kecamatan": "Muara Komam", "rs": 0.0, "puskesmas": 2.0, "pustu": 4.0, "poskesdes": 4.0, "posyandu": 23.0, "klinik": 2.0, "apotek": 2.0, "dokter": 10.0, "doktergigi": 1.0, "bidan": 17.0, "perawat": 27.0, "farmasi": 4.0}, {"kecamatan": "Long Kali", "rs": 0.0, "puskesmas": 2.0, "pustu": 4.0, "poskesdes": 4.0, "posyandu": 28.0, "klinik": 2.0, "apotek": 3.0, "dokter": 13.0, "doktergigi": 2.0, "bidan": 20.0, "perawat": 32.0, "farmasi": 5.0}], "pendidikan": [{"kecamatan": "Batu Sopang", "sd": 17.0, "gurusd": 234.0, "muridsd": 3823.0, "smp": 7.0, "gurusmp": 89.0, "muridsmp": 1147.0, "sma": 1.0, "gurusma": 49.0, "muridsma": 864.0, "smk": 0, "gurusmk": 0, "muridsmk": 0}, {"kecamatan": "Muara Samu", "sd": 10.0, "gurusd": 91.0, "muridsd": 994.0, "smp": 2.0, "gurusmp": 22.0, "muridsmp": 252.0, "sma": 1.0, "gurusma": 17.0, "muridsma": 179.0, "smk": 0, "gurusmk": 0, "muridsmk": 0}, {"kecamatan": "Batu Engau", "sd": 14.0, "gurusd": 184.0, "muridsd": 2717.0, "smp": 8.0, "gurusmp": 87.0, "muridsmp": 868.0, "sma": 2.0, "gurusma": 35.0, "muridsma": 390.0, "smk": 0, "gurusmk": 0, "muridsmk": 0}, {"kecamatan": "Tanjung Harapan", "sd": 7.0, "gurusd": 81.0, "muridsd": 1103.0, "smp": 6.0, "gurusmp": 55.0, "muridsmp": 511.0, "sma": 1.0, "gurusma": 19.0, "muridsma": 146.0, "smk": 0, "gurusmk": 0, "muridsmk": 0}, {"kecamatan": "Paser Belengkong", "sd": 27.0, "gurusd": 243.0, "muridsd": 2939.0, "smp": 8.0, "gurusmp": 96.0, "muridsmp": 1059.0, "sma": 3.0, "gurusma": 51.0, "muridsma": 551.0, "smk": 0, "gurusmk": 0, "muridsmk": 0}, {"kecamatan": "Tanah Grogot", "sd": 37.0, "gurusd": 534.0, "muridsd": 8885.0, "smp": 18.0, "gurusmp": 277.0, "muridsmp": 3748.0, "sma": 4.0, "gurusma": 108.0, "muridsma": 1763.0, "smk": 5.0, "gurusmk": 243.0, "muridsmk": 3515.0}, {"kecamatan": "Kuaro", "sd": 27.0, "gurusd": 272.0, "muridsd": 3512.0, "smp": 8.0, "gurusmp": 86.0, "muridsmp": 920.0, "sma": 2.0, "gurusma": 39.0, "muridsma": 759.0, "smk": 1.0, "gurusmk": 14.0, "muridsmk": 189.0}, {"kecamatan": "Long Ikis", "sd": 38.0, "gurusd": 388.0, "muridsd": 4366.0, "smp": 10.0, "gurusmp": 133.0, "muridsmp": 1652.0, "sma": 3.0, "gurusma": 88.0, "muridsma": 1352.0, "smk": 1.0, "gurusmk": 40.0, "muridsmk": 680.0}, {"kecamatan": "Muara Komam", "sd": 18.0, "gurusd": 159.0, "muridsd": 1390.0, "smp": 4.0, "gurusmp": 34.0, "muridsmp": 284.0, "sma": 1.0, "gurusma": 17.0, "muridsma": 302.0, "smk": 1.0, "gurusmk": 15.0, "muridsmk": 244.0}, {"kecamatan": "Long Kali", "sd": 31.0, "gurusd": 301.0, "muridsd": 3100.0, "smp": 11.0, "gurusmp": 116.0, "muridsmp": 1095.0, "sma": 1.0, "gurusma": 32.0, "muridsma": 637.0, "smk": 2.0, "gurusmk": 18.0, "muridsmk": 165.0}], "tenagakerja": [{"tahun": 2020, "usiakerja": 194500.0, "angkatankerja": 131800.0, "bekerja": 122500.0, "penganggur": 9300.0, "tpak": 67.76, "tpt": 7.06}, {"tahun": 2021, "usiakerja": 197300.0, "angkatankerja": 127400.0, "bekerja": 122600.0, "penganggur": 4800.0, "tpak": 64.57, "tpt": 3.77}, {"tahun": 2022, "usiakerja": 200600.0, "angkatankerja": 135900.0, "bekerja": 130100.0, "penganggur": 5800.0, "tpak": 67.75, "tpt": 4.27}, {"tahun": 2023, "usiakerja": 203800.0, "angkatankerja": 140100.0, "bekerja": 134500.0, "penganggur": 5600.0, "tpak": 68.74, "tpt": 4.0}, {"tahun": 2024, "usiakerja": 207400.0, "angkatankerja": 145400.0, "bekerja": 139900.0, "penganggur": 5500.0, "tpak": 70.11, "tpt": 3.78}], "csr": [{"kecamatan": "Batu Engau", "desa": "Bai Jaya", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2022, "anggaran": 129000000, "penerima": 2821, "status": "Berjalan"}, {"kecamatan": "Batu Engau", "desa": "Bai Jaya", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 457000000, "penerima": 180, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Kerang", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 690000000, "penerima": 2922, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Kerang Dayo", "program": "Konservasi Daerah Aliran Sungai", "kategori": "Lingkungan", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 739000000, "penerima": 1781, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Langgai", "program": "Pelatihan Kewirausahaan UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 124000000, "penerima": 1520, "status": "Berjalan"}, {"kecamatan": "Batu Engau", "desa": "Lomu", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 105000000, "penerima": 2311, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Lomu", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 221000000, "penerima": 2935, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Mengkudu", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 309000000, "penerima": 1907, "status": "Berjalan"}, {"kecamatan": "Batu Engau", "desa": "Mengkudu", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 388000000, "penerima": 908, "status": "Berjalan"}, {"kecamatan": "Batu Engau", "desa": "Pengguren Jaya", "program": "Pelestarian Budaya Adat Paser", "kategori": "Sosial & Budaya", "perusahaan": "PT Paser Agro Lestari", "tahun": 2022, "anggaran": 498000000, "penerima": 1604, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Pengguren Jaya", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 357000000, "penerima": 279, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Petangis", "program": "Pelatihan Kerja bagi Pemuda Desa", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2022, "anggaran": 241000000, "penerima": 2373, "status": "Direncanakan"}, {"kecamatan": "Batu Engau", "desa": "Riwang", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 494000000, "penerima": 635, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Saing Prupuk", "program": "Konservasi Daerah Aliran Sungai", "kategori": "Lingkungan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 433000000, "penerima": 1532, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Segendang", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2022, "anggaran": 667000000, "penerima": 705, "status": "Berjalan"}, {"kecamatan": "Batu Engau", "desa": "Segendang", "program": "Pembangunan MCK Umum", "kategori": "Infrastruktur", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 415000000, "penerima": 2490, "status": "Direncanakan"}, {"kecamatan": "Batu Engau", "desa": "Segendang", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 36000000, "penerima": 2836, "status": "Berjalan"}, {"kecamatan": "Batu Engau", "desa": "Tampakan", "program": "Konservasi Daerah Aliran Sungai", "kategori": "Lingkungan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 470000000, "penerima": 697, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Tampakan", "program": "Program Budidaya Perikanan/Peternakan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2024, "anggaran": 133000000, "penerima": 2611, "status": "Selesai"}, {"kecamatan": "Batu Engau", "desa": "Tebru Paser Damai", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 577000000, "penerima": 2222, "status": "Direncanakan"}, {"kecamatan": "Batu Engau", "desa": "Tebru Paser Damai", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 44000000, "penerima": 508, "status": "Direncanakan"}, {"kecamatan": "Batu Sopang", "desa": "Batu Kajang", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2022, "anggaran": 522000000, "penerima": 333, "status": "Direncanakan"}, {"kecamatan": "Batu Sopang", "desa": "Batu Kajang", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 700000000, "penerima": 1996, "status": "Direncanakan"}, {"kecamatan": "Batu Sopang", "desa": "Batu Kajang", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 646000000, "penerima": 1783, "status": "Direncanakan"}, {"kecamatan": "Batu Sopang", "desa": "Busui", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 554000000, "penerima": 1899, "status": "Selesai"}, {"kecamatan": "Batu Sopang", "desa": "Busui", "program": "Bantuan Alat Kesehatan Puskesmas/Pustu", "kategori": "Kesehatan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 46000000, "penerima": 2459, "status": "Berjalan"}, {"kecamatan": "Batu Sopang", "desa": "Busui", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Paser Agro Lestari", "tahun": 2022, "anggaran": 97000000, "penerima": 2949, "status": "Berjalan"}, {"kecamatan": "Batu Sopang", "desa": "Kasungai", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 268000000, "penerima": 1190, "status": "Berjalan"}, {"kecamatan": "Batu Sopang", "desa": "Legai", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 509000000, "penerima": 1717, "status": "Selesai"}, {"kecamatan": "Batu Sopang", "desa": "Rantau Buta", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 503000000, "penerima": 271, "status": "Berjalan"}, {"kecamatan": "Batu Sopang", "desa": "Rantau Layung", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2022, "anggaran": 221000000, "penerima": 829, "status": "Selesai"}, {"kecamatan": "Batu Sopang", "desa": "Rantau Layung", "program": "Pelestarian Budaya Adat Paser", "kategori": "Sosial & Budaya", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 310000000, "penerima": 1944, "status": "Selesai"}, {"kecamatan": "Batu Sopang", "desa": "Rantau Layung", "program": "Pembangunan/Perbaikan Jalan Desa", "kategori": "Infrastruktur", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 125000000, "penerima": 257, "status": "Berjalan"}, {"kecamatan": "Batu Sopang", "desa": "Samurangau", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 522000000, "penerima": 2021, "status": "Selesai"}, {"kecamatan": "Batu Sopang", "desa": "Samurangau", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 413000000, "penerima": 58, "status": "Direncanakan"}, {"kecamatan": "Batu Sopang", "desa": "Songka", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 594000000, "penerima": 2761, "status": "Berjalan"}, {"kecamatan": "Batu Sopang", "desa": "Sungai Terik", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 580000000, "penerima": 299, "status": "Berjalan"}, {"kecamatan": "Kuaro", "desa": "Harapan Baru", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 545000000, "penerima": 378, "status": "Direncanakan"}, {"kecamatan": "Kuaro", "desa": "Kendarom", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 608000000, "penerima": 1058, "status": "Berjalan"}, {"kecamatan": "Kuaro", "desa": "Keluang Paser Jaya", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 234000000, "penerima": 2793, "status": "Berjalan"}, {"kecamatan": "Kuaro", "desa": "Kerta Bumi", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 348000000, "penerima": 347, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Klempang Sari", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 296000000, "penerima": 592, "status": "Direncanakan"}, {"kecamatan": "Kuaro", "desa": "Klempang Sari", "program": "Bantuan Beasiswa Pendidikan", "kategori": "Pendidikan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 316000000, "penerima": 696, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Lolo", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 592000000, "penerima": 1276, "status": "Direncanakan"}, {"kecamatan": "Kuaro", "desa": "Lolo", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 143000000, "penerima": 488, "status": "Berjalan"}, {"kecamatan": "Kuaro", "desa": "Modang", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 376000000, "penerima": 883, "status": "Berjalan"}, {"kecamatan": "Kuaro", "desa": "Padang Jaya", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 458000000, "penerima": 1183, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Padang Jaya", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2024, "anggaran": 293000000, "penerima": 711, "status": "Berjalan"}, {"kecamatan": "Kuaro", "desa": "Padang Jaya", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 34000000, "penerima": 508, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Pasir Mayang", "program": "Program Perbaikan Gizi Balita & Ibu Hamil", "kategori": "Kesehatan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 155000000, "penerima": 221, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Pasir Mayang", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 723000000, "penerima": 1072, "status": "Berjalan"}, {"kecamatan": "Kuaro", "desa": "Pasir Mayang", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 183000000, "penerima": 1019, "status": "Direncanakan"}, {"kecamatan": "Kuaro", "desa": "Pondong Baru", "program": "Bantuan Alat Kesehatan Puskesmas/Pustu", "kategori": "Kesehatan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 710000000, "penerima": 1066, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Pondong Baru", "program": "Pembangunan/Perbaikan Jalan Desa", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 506000000, "penerima": 961, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Pondong Baru", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 258000000, "penerima": 963, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Rangan", "program": "Program Budidaya Perikanan/Peternakan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 384000000, "penerima": 2677, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Sandeley", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 207000000, "penerima": 2428, "status": "Direncanakan"}, {"kecamatan": "Kuaro", "desa": "Sandeley", "program": "Program Budidaya Perikanan/Peternakan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 635000000, "penerima": 1829, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Kuaro (Kelurahan)", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 615000000, "penerima": 828, "status": "Selesai"}, {"kecamatan": "Kuaro", "desa": "Kuaro (Kelurahan)", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 576000000, "penerima": 2863, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Adang Jaya", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 705000000, "penerima": 1402, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Adang Jaya", "program": "Program Posyandu Sehat", "kategori": "Kesehatan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 341000000, "penerima": 2781, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Atang Pait", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 455000000, "penerima": 2773, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Belimbing", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 586000000, "penerima": 51, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Belimbing", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 646000000, "penerima": 2731, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Brewe", "program": "Pelestarian Budaya Adat Paser", "kategori": "Sosial & Budaya", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 198000000, "penerima": 2748, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Bukit Saloka", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2022, "anggaran": 713000000, "penerima": 1321, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Bukit Saloka", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 72000000, "penerima": 1052, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Jemparing", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 738000000, "penerima": 1622, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Jemparing", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2024, "anggaran": 729000000, "penerima": 72, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Kayungo", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 595000000, "penerima": 1070, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Kayungo", "program": "Pembangunan/Perbaikan Jalan Desa", "kategori": "Infrastruktur", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 500000000, "penerima": 2784, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Kayungo", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 652000000, "penerima": 2996, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Kayungo Sari", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2024, "anggaran": 511000000, "penerima": 1893, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Kerta Bhakti", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 269000000, "penerima": 1174, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Krayan Bahagia", "program": "Program Perbaikan Gizi Balita & Ibu Hamil", "kategori": "Kesehatan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 107000000, "penerima": 616, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Krayan Bahagia", "program": "Pelatihan Kerja bagi Pemuda Desa", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2024, "anggaran": 244000000, "penerima": 313, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Krayan Jaya", "program": "Pembangunan MCK Umum", "kategori": "Infrastruktur", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 455000000, "penerima": 1645, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Krayan Makmur", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 385000000, "penerima": 1273, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Krayan Makmur", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 249000000, "penerima": 1167, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Krayan Sentosa", "program": "Pelatihan Kerja bagi Pemuda Desa", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 155000000, "penerima": 2598, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Lombok", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 497000000, "penerima": 794, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Lombok", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 490000000, "penerima": 1388, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Lombok", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 283000000, "penerima": 385, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Long Gelang", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 66000000, "penerima": 177, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Long Gelang", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 181000000, "penerima": 1027, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Muara Adang", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 196000000, "penerima": 2531, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Muara Adang", "program": "Program Posyandu Sehat", "kategori": "Kesehatan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 135000000, "penerima": 2420, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Olung", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 228000000, "penerima": 361, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Pait", "program": "Program Perbaikan Gizi Balita & Ibu Hamil", "kategori": "Kesehatan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 67000000, "penerima": 1472, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Pait", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 688000000, "penerima": 1447, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Sawit Jaya", "program": "Pembangunan/Perbaikan Jalan Desa", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 675000000, "penerima": 1933, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Sekurou Jaya", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Timur Borneo Resources", "tahun": 2023, "anggaran": 471000000, "penerima": 2476, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Semuntai", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 649000000, "penerima": 2786, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Semuntai", "program": "Pelatihan Kewirausahaan UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Timur Borneo Resources", "tahun": 2023, "anggaran": 211000000, "penerima": 2047, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Semuntai", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 635000000, "penerima": 2922, "status": "Direncanakan"}, {"kecamatan": "Long Ikis", "desa": "Tajer Mulya", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 441000000, "penerima": 2051, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Tajer Mulya", "program": "Bantuan Alat Kesehatan Puskesmas/Pustu", "kategori": "Kesehatan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 527000000, "penerima": 1885, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Tajur", "program": "Penyuluhan Kesehatan Masyarakat", "kategori": "Kesehatan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 704000000, "penerima": 2432, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Teluk Waru", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 744000000, "penerima": 1908, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Teluk Waru", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Paser Agro Lestari", "tahun": 2022, "anggaran": 222000000, "penerima": 1342, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Tiwei", "program": "Pelestarian Budaya Adat Paser", "kategori": "Sosial & Budaya", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 520000000, "penerima": 1182, "status": "Berjalan"}, {"kecamatan": "Long Ikis", "desa": "Tiwei", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2022, "anggaran": 223000000, "penerima": 1263, "status": "Selesai"}, {"kecamatan": "Long Ikis", "desa": "Long Ikis (Kelurahan)", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 71000000, "penerima": 273, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Bente Tualan", "program": "Program Posyandu Sehat", "kategori": "Kesehatan", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 316000000, "penerima": 1972, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Bente Tualan", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 283000000, "penerima": 2006, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Gunung Putar", "program": "Pembangunan/Perbaikan Jalan Desa", "kategori": "Infrastruktur", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 177000000, "penerima": 2355, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Kepala Telake", "program": "Program Posyandu Sehat", "kategori": "Kesehatan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 635000000, "penerima": 2583, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Makmur Jaya", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 607000000, "penerima": 2593, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Makmur Jaya", "program": "Bantuan Renovasi Rumah Ibadah", "kategori": "Sosial & Budaya", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 241000000, "penerima": 1133, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Maruat", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2022, "anggaran": 27000000, "penerima": 1723, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Muara Adang II", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 314000000, "penerima": 2929, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Muara Adang II", "program": "Bantuan Beasiswa Pendidikan", "kategori": "Pendidikan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 665000000, "penerima": 2465, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Muara Lambakan", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2022, "anggaran": 98000000, "penerima": 294, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Muara Lambakan", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 152000000, "penerima": 1969, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Muara Lambakan", "program": "Penyuluhan Kesehatan Masyarakat", "kategori": "Kesehatan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 577000000, "penerima": 2072, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Muara Telake", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2022, "anggaran": 118000000, "penerima": 987, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Muara Telake", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 300000000, "penerima": 2410, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Muara Pias", "program": "Pembangunan MCK Umum", "kategori": "Infrastruktur", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2022, "anggaran": 624000000, "penerima": 1835, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Muara Pias", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 381000000, "penerima": 1722, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Muara Toyu", "program": "Penyuluhan Kesehatan Masyarakat", "kategori": "Kesehatan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2023, "anggaran": 703000000, "penerima": 1690, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Muara Toyu", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 115000000, "penerima": 1338, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Mendik", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 580000000, "penerima": 1942, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Mendik Bhakti", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 477000000, "penerima": 261, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Mendik Karya", "program": "Pelatihan Kerja bagi Pemuda Desa", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2022, "anggaran": 670000000, "penerima": 2543, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Mendik Karya", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 39000000, "penerima": 2312, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Mendik Makmur", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 182000000, "penerima": 2091, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Munggu", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 508000000, "penerima": 1048, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Perkuin", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 307000000, "penerima": 1749, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Pinang Jatus", "program": "Program Budidaya Perikanan/Peternakan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 618000000, "penerima": 2753, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Pinang Jatus", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 520000000, "penerima": 1463, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Petiku", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 269000000, "penerima": 2392, "status": "Selesai"}, {"kecamatan": "Long Kali", "desa": "Petiku", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 509000000, "penerima": 2938, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Putang", "program": "Pelestarian Budaya Adat Paser", "kategori": "Sosial & Budaya", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 154000000, "penerima": 2107, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Sebakung", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 492000000, "penerima": 112, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Sebakung Makmur", "program": "Pelestarian Budaya Adat Paser", "kategori": "Sosial & Budaya", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 296000000, "penerima": 1436, "status": "Berjalan"}, {"kecamatan": "Long Kali", "desa": "Sebakung Taka", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 666000000, "penerima": 2993, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Long Kali (Kelurahan)", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 725000000, "penerima": 1227, "status": "Direncanakan"}, {"kecamatan": "Long Kali", "desa": "Long Kali (Kelurahan)", "program": "Bantuan Beasiswa Pendidikan", "kategori": "Pendidikan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 673000000, "penerima": 2933, "status": "Direncanakan"}, {"kecamatan": "Muara Komam", "desa": "Batu Botuk", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 357000000, "penerima": 279, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Binangon", "program": "Bantuan Alat Kesehatan Puskesmas/Pustu", "kategori": "Kesehatan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 723000000, "penerima": 787, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Long Sayo", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 622000000, "penerima": 636, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Lusan", "program": "Pembangunan/Perbaikan Jalan Desa", "kategori": "Infrastruktur", "perusahaan": "PT Timur Borneo Resources", "tahun": 2023, "anggaran": 718000000, "penerima": 2288, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Lusan", "program": "Pelatihan Kerja bagi Pemuda Desa", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 331000000, "penerima": 2667, "status": "Direncanakan"}, {"kecamatan": "Muara Komam", "desa": "Muara Kuaro", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 134000000, "penerima": 1021, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Muara Kuaro", "program": "Program Budidaya Perikanan/Peternakan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 327000000, "penerima": 139, "status": "Direncanakan"}, {"kecamatan": "Muara Komam", "desa": "Muara Langon", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 533000000, "penerima": 1222, "status": "Berjalan"}, {"kecamatan": "Muara Komam", "desa": "Muara Langon", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 676000000, "penerima": 828, "status": "Berjalan"}, {"kecamatan": "Muara Komam", "desa": "Muara Payang", "program": "Bantuan Renovasi Rumah Ibadah", "kategori": "Sosial & Budaya", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 476000000, "penerima": 186, "status": "Berjalan"}, {"kecamatan": "Muara Komam", "desa": "Muara Payang", "program": "Bantuan Alat Kesehatan Puskesmas/Pustu", "kategori": "Kesehatan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 359000000, "penerima": 1751, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Prayon", "program": "Konservasi Daerah Aliran Sungai", "kategori": "Lingkungan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2022, "anggaran": 288000000, "penerima": 2023, "status": "Direncanakan"}, {"kecamatan": "Muara Komam", "desa": "Sekuan Makmur", "program": "Pelatihan Kewirausahaan UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 169000000, "penerima": 974, "status": "Direncanakan"}, {"kecamatan": "Muara Komam", "desa": "Selerong", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 39000000, "penerima": 1133, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Selerong", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 713000000, "penerima": 1123, "status": "Berjalan"}, {"kecamatan": "Muara Komam", "desa": "Swan Slutung", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 659000000, "penerima": 2349, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Swan Slutung", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2024, "anggaran": 89000000, "penerima": 2652, "status": "Berjalan"}, {"kecamatan": "Muara Komam", "desa": "Uko", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 336000000, "penerima": 2067, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Uko", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 489000000, "penerima": 1569, "status": "Berjalan"}, {"kecamatan": "Muara Komam", "desa": "Uko", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 183000000, "penerima": 1749, "status": "Berjalan"}, {"kecamatan": "Muara Komam", "desa": "Muara Komam (Kelurahan)", "program": "Konservasi Daerah Aliran Sungai", "kategori": "Lingkungan", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 404000000, "penerima": 939, "status": "Selesai"}, {"kecamatan": "Muara Komam", "desa": "Muara Komam (Kelurahan)", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 727000000, "penerima": 1554, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Biu", "program": "Program Budidaya Perikanan/Peternakan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Paser Agro Lestari", "tahun": 2022, "anggaran": 490000000, "penerima": 425, "status": "Berjalan"}, {"kecamatan": "Muara Samu", "desa": "Biu", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 366000000, "penerima": 1047, "status": "Direncanakan"}, {"kecamatan": "Muara Samu", "desa": "Biu", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Paser Agro Lestari", "tahun": 2022, "anggaran": 592000000, "penerima": 898, "status": "Berjalan"}, {"kecamatan": "Muara Samu", "desa": "Libur Dinding", "program": "Bantuan Alat Kesehatan Puskesmas/Pustu", "kategori": "Kesehatan", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 173000000, "penerima": 582, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Libur Dinding", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 51000000, "penerima": 589, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Luan", "program": "Program Perbaikan Gizi Balita & Ibu Hamil", "kategori": "Kesehatan", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 296000000, "penerima": 264, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Luan", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 90000000, "penerima": 2000, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Muara Andeh", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 251000000, "penerima": 2569, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Muser", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 56000000, "penerima": 299, "status": "Direncanakan"}, {"kecamatan": "Muara Samu", "desa": "Muser", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 135000000, "penerima": 2058, "status": "Berjalan"}, {"kecamatan": "Muara Samu", "desa": "Rantau Atas", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 154000000, "penerima": 1176, "status": "Berjalan"}, {"kecamatan": "Muara Samu", "desa": "Rantau Bintungan", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 542000000, "penerima": 2529, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Rantau Bintungan", "program": "Pelatihan Kewirausahaan UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 487000000, "penerima": 985, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Suweto", "program": "Pembangunan/Perbaikan Jalan Desa", "kategori": "Infrastruktur", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 345000000, "penerima": 2774, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Suweto", "program": "Pelestarian Budaya Adat Paser", "kategori": "Sosial & Budaya", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 118000000, "penerima": 399, "status": "Selesai"}, {"kecamatan": "Muara Samu", "desa": "Tanjung Pinang", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2024, "anggaran": 86000000, "penerima": 2452, "status": "Direncanakan"}, {"kecamatan": "Paser Belengkong", "desa": "Bekoso", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 458000000, "penerima": 260, "status": "Direncanakan"}, {"kecamatan": "Paser Belengkong", "desa": "Bekoso", "program": "Pembangunan Taman Baca Desa", "kategori": "Pendidikan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 131000000, "penerima": 2417, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Damit", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 594000000, "penerima": 1555, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Keresik Bura", "program": "Penyuluhan Kesehatan Masyarakat", "kategori": "Kesehatan", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 698000000, "penerima": 2890, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Laburan", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 31000000, "penerima": 793, "status": "Direncanakan"}, {"kecamatan": "Paser Belengkong", "desa": "Laburan Baru", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 568000000, "penerima": 931, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Laburan Baru", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 403000000, "penerima": 1326, "status": "Berjalan"}, {"kecamatan": "Paser Belengkong", "desa": "Lempesu", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 186000000, "penerima": 2580, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Lempesu", "program": "Bantuan Renovasi Rumah Ibadah", "kategori": "Sosial & Budaya", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 702000000, "penerima": 1786, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Olong Pinang", "program": "Bantuan Modal Kelompok Tani/Nelayan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 465000000, "penerima": 504, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Paser Belengkong", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 429000000, "penerima": 2504, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Paser Belengkong", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2022, "anggaran": 165000000, "penerima": 1096, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Sangkuriman", "program": "Pembangunan MCK Umum", "kategori": "Infrastruktur", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 414000000, "penerima": 2231, "status": "Berjalan"}, {"kecamatan": "Paser Belengkong", "desa": "Seniung Jaya", "program": "Bantuan Renovasi Rumah Ibadah", "kategori": "Sosial & Budaya", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 68000000, "penerima": 1836, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Seniung Jaya", "program": "Pelatihan Kewirausahaan UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 464000000, "penerima": 2398, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Suatang", "program": "Pelatihan Kerja bagi Pemuda Desa", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 200000000, "penerima": 2581, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Suatang", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2023, "anggaran": 133000000, "penerima": 1046, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Suatang Keteban", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 372000000, "penerima": 957, "status": "Selesai"}, {"kecamatan": "Paser Belengkong", "desa": "Suliliran", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 384000000, "penerima": 2693, "status": "Berjalan"}, {"kecamatan": "Paser Belengkong", "desa": "Suliliran Baru", "program": "Program Perbaikan Gizi Balita & Ibu Hamil", "kategori": "Kesehatan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2022, "anggaran": 641000000, "penerima": 676, "status": "Berjalan"}, {"kecamatan": "Paser Belengkong", "desa": "Sunge Batu", "program": "Penyuluhan Kesehatan Masyarakat", "kategori": "Kesehatan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 603000000, "penerima": 2683, "status": "Berjalan"}, {"kecamatan": "Paser Belengkong", "desa": "Sunge Batu", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 348000000, "penerima": 668, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Janju", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 544000000, "penerima": 353, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Janju", "program": "Pelatihan Kerja bagi Pemuda Desa", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 402000000, "penerima": 1225, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Jone", "program": "Bantuan Sarana Belajar Digital", "kategori": "Pendidikan", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 610000000, "penerima": 2719, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Jone", "program": "Reklamasi & Rehabilitasi Lahan", "kategori": "Lingkungan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 486000000, "penerima": 473, "status": "Berjalan"}, {"kecamatan": "Tanah Grogot", "desa": "Jone", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 686000000, "penerima": 756, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Muara Pasir", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 406000000, "penerima": 1208, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Muara Pasir", "program": "Konservasi Daerah Aliran Sungai", "kategori": "Lingkungan", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 687000000, "penerima": 1420, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Padang Pengrapat", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2023, "anggaran": 697000000, "penerima": 2518, "status": "Direncanakan"}, {"kecamatan": "Tanah Grogot", "desa": "Pepara", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2023, "anggaran": 696000000, "penerima": 2910, "status": "Berjalan"}, {"kecamatan": "Tanah Grogot", "desa": "Perepat", "program": "Bantuan Renovasi Rumah Ibadah", "kategori": "Sosial & Budaya", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 410000000, "penerima": 2685, "status": "Berjalan"}, {"kecamatan": "Tanah Grogot", "desa": "Pulau Rantau", "program": "Bantuan Renovasi Rumah Ibadah", "kategori": "Sosial & Budaya", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2024, "anggaran": 395000000, "penerima": 124, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Pulau Rantau", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Paser Agro Lestari", "tahun": 2023, "anggaran": 522000000, "penerima": 836, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Rantau Panjang", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 577000000, "penerima": 2206, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Sempulang", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 191000000, "penerima": 790, "status": "Berjalan"}, {"kecamatan": "Tanah Grogot", "desa": "Senaken", "program": "Program Posyandu Sehat", "kategori": "Kesehatan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 717000000, "penerima": 2997, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Senaken", "program": "Pembangunan MCK Umum", "kategori": "Infrastruktur", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 484000000, "penerima": 1008, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Sungai Langir", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 609000000, "penerima": 1854, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Sungai Tuak", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 229000000, "penerima": 2526, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Tanah Periuk", "program": "Renovasi Balai/Kantor Desa", "kategori": "Sosial & Budaya", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2024, "anggaran": 130000000, "penerima": 2963, "status": "Berjalan"}, {"kecamatan": "Tanah Grogot", "desa": "Tapis", "program": "Program Budidaya Perikanan/Peternakan", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Timur Borneo Resources", "tahun": 2024, "anggaran": 175000000, "penerima": 1841, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Tapis", "program": "Renovasi Ruang Kelas Sekolah", "kategori": "Pendidikan", "perusahaan": "PT Timur Borneo Resources", "tahun": 2023, "anggaran": 52000000, "penerima": 1749, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Tapis", "program": "Layanan Sunatan & Kesehatan Massal", "kategori": "Kesehatan", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 420000000, "penerima": 384, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Tepian Batang", "program": "Pelatihan Peningkatan Kompetensi Guru", "kategori": "Pendidikan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 64000000, "penerima": 1225, "status": "Direncanakan"}, {"kecamatan": "Tanah Grogot", "desa": "Tanah Grogot (Kelurahan)", "program": "Penyuluhan Kesehatan Masyarakat", "kategori": "Kesehatan", "perusahaan": "PT Prima Bara Energi", "tahun": 2022, "anggaran": 44000000, "penerima": 1098, "status": "Selesai"}, {"kecamatan": "Tanah Grogot", "desa": "Tanah Grogot (Kelurahan)", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2022, "anggaran": 320000000, "penerima": 1023, "status": "Selesai"}, {"kecamatan": "Tanjung Harapan", "desa": "Keladen", "program": "Penerangan Jalan Tenaga Surya", "kategori": "Infrastruktur", "perusahaan": "PT Timur Borneo Resources", "tahun": 2022, "anggaran": 138000000, "penerima": 2097, "status": "Berjalan"}, {"kecamatan": "Tanjung Harapan", "desa": "Labuangkallo", "program": "Program Bank Sampah Desa", "kategori": "Lingkungan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2023, "anggaran": 464000000, "penerima": 56, "status": "Berjalan"}, {"kecamatan": "Tanjung Harapan", "desa": "Lori", "program": "Perbaikan Jembatan Gantung", "kategori": "Infrastruktur", "perusahaan": "PT Borneo Sawit Makmur", "tahun": 2024, "anggaran": 394000000, "penerima": 327, "status": "Direncanakan"}, {"kecamatan": "Tanjung Harapan", "desa": "Random", "program": "Program Penanaman Pohon", "kategori": "Lingkungan", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 69000000, "penerima": 2653, "status": "Selesai"}, {"kecamatan": "Tanjung Harapan", "desa": "Random", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Nusantara Energi Perkasa", "tahun": 2024, "anggaran": 41000000, "penerima": 1512, "status": "Berjalan"}, {"kecamatan": "Tanjung Harapan", "desa": "Selengot", "program": "Bantuan Renovasi Rumah Ibadah", "kategori": "Sosial & Budaya", "perusahaan": "PT Sawit Hijau Abadi", "tahun": 2022, "anggaran": 70000000, "penerima": 1493, "status": "Selesai"}, {"kecamatan": "Tanjung Harapan", "desa": "Senipah", "program": "Penyuluhan Kesehatan Masyarakat", "kategori": "Kesehatan", "perusahaan": "PT Kalimantan Cahaya Tambang", "tahun": 2022, "anggaran": 89000000, "penerima": 2982, "status": "Berjalan"}, {"kecamatan": "Tanjung Harapan", "desa": "Senipah", "program": "Pembangunan MCK Umum", "kategori": "Infrastruktur", "perusahaan": "PT Prima Bara Energi", "tahun": 2023, "anggaran": 231000000, "penerima": 229, "status": "Berjalan"}, {"kecamatan": "Tanjung Harapan", "desa": "Tanjung Aru", "program": "Bantuan Alat Produksi UMKM", "kategori": "Ekonomi & UMKM", "perusahaan": "PT Timur Borneo Resources", "tahun": 2023, "anggaran": 62000000, "penerima": 2699, "status": "Selesai"}, {"kecamatan": "Tanjung Harapan", "desa": "Tanjung Aru", "program": "Bantuan Sembako Warga Kurang Mampu", "kategori": "Sosial & Budaya", "perusahaan": "PT Prima Bara Energi", "tahun": 2024, "anggaran": 364000000, "penerima": 1169, "status": "Selesai"}, {"kecamatan": "Tanjung Harapan", "desa": "Tanjung Aru", "program": "Program Penyediaan Air Bersih", "kategori": "Infrastruktur", "perusahaan": "PT Bara Kencana Sejahtera", "tahun": 2023, "anggaran": 475000000, "penerima": 1633, "status": "Selesai"}]};
+
+// ---------- Data aktif: pakai data upload terbaru dari localStorage kalau ada, kalau tidak pakai data bawaan ----------
+let DATA;
+let DATA_META = { source:'default', updatedAt:null, fileName:null };
+try{
+  const savedRaw = localStorage.getItem('paserDashboardData');
+  const savedMeta = localStorage.getItem('paserDashboardMeta');
+  if(savedRaw){
+    DATA = JSON.parse(savedRaw);
+    DATA_META = savedMeta ? JSON.parse(savedMeta) : DATA_META;
+    DATA_META.source = 'custom';
+  } else {
+    DATA = DEFAULT_DATA;
+  }
+}catch(e){
+  console.warn('Gagal memuat data tersimpan, memakai data bawaan.', e);
+  DATA = DEFAULT_DATA;
+}
+
+// ---------- Helpers ----------
+function fmtNum(n){ return Math.round(n).toLocaleString('id-ID'); }
+function fmtRupiah(n){
+  if(n>=1e9) return 'Rp ' + (n/1e9).toFixed(2).replace(/\.00$/,'').replace(/0$/,'') + ' M';
+  if(n>=1e6) return 'Rp ' + (n/1e6).toFixed(0) + ' jt';
+  return 'Rp ' + fmtNum(n);
+}
+function kpiCard(label, value, accent){
+  return `<div class="kpi ${accent?'accent':''}"><div class="label">${label}</div><div class="value">${value}</div></div>`;
+}
+const PALETTE = ['#2a78d6','#1baf7a','#eda100','#008300','#4a3aa7','#e34948','#e87ba4','#00838f'];
+
+function makeMap(containerId, points, valueKey, popupFn, color){
+  try{
+    const map = L.map(containerId).setView([-1.85,116.15], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap', maxZoom:18}).addTo(map);
+    const maxV = Math.max(...points.map(d=>d[valueKey]||0), 1);
+    points.forEach(d=>{
+      if(d.lat==null) return;
+      const v = d[valueKey]||0;
+      const r = 8 + (v/maxV)*22;
+      const m = L.circleMarker([d.lat,d.lng], {radius:r, fillColor:color||'#eb6834', color:'#8A3612', weight:1.5, fillOpacity:.75}).addTo(map);
+      m.bindPopup(popupFn(d));
+    });
+    setTimeout(()=>map.invalidateSize(), 100);
+    return map;
+  } catch(e){
+    console.error('Map error ('+containerId+'):', e);
+    const el = document.getElementById(containerId);
+    if(el) el.innerHTML = '<div style="padding:16px;color:#7A6F63;font-size:12px;">Peta tidak dapat dimuat (koneksi ke layanan peta gagal). Bagian lain dashboard tetap berfungsi normal.</div>';
+    return null;
+  }
+}
+
+// ---------- Navigation ----------
+const mapInitFlags = {};
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('page-'+item.dataset.page).classList.add('active');
+    const page = item.dataset.page;
+    if(page==='penduduk' && !mapInitFlags.penduduk){ initMapPenduduk(); mapInitFlags.penduduk = true; }
+    if(page==='kemiskinan' && !mapInitFlags.kemiskinan){ initMapKemiskinan(); mapInitFlags.kemiskinan = true; }
+    if(page==='kesehatan' && !mapInitFlags.kesehatan){ initMapKesehatan(); mapInitFlags.kesehatan = true; }
+    if(page==='pendidikan' && !mapInitFlags.pendidikan){ initMapPendidikan(); mapInitFlags.pendidikan = true; }
+    if(page==='tenagakerja' && !mapInitFlags.tenagakerja){ initMapTenagaKerja(); mapInitFlags.tenagakerja = true; }
+    if(page==='csr' && !mapInitFlags.csr){ initMapCSR(); mapInitFlags.csr = true; }
+  });
+});
+
+// ============ BERANDA ============
+(function(){
+  try{
+  const p = DATA.penduduk;
+  const totalPenduduk = DATA.pendudukTotal;
+  const totalCSR = DATA.csr.reduce((s,c)=>s+c.anggaran,0);
+  document.getElementById('beranda-kpi').innerHTML = [
+    kpiCard('Total Penduduk', fmtNum(totalPenduduk)+' jiwa'),
+    kpiCard('Jumlah Kecamatan', '10'),
+    kpiCard('Desa/Kelurahan', '144'),
+    kpiCard('Total Anggaran CSR', fmtRupiah(totalCSR), true),
+  ].join('');
+
+  makeMap('mapBeranda', p, 'jumlah', d=>`<b>${d.kecamatan}</b><br>Penduduk: ${fmtNum(d.jumlah)} jiwa`, '#eb6834');
+
+  const sorted = [...p].sort((a,b)=>b.jumlah-a.jumlah);
+  new Chart(document.getElementById('chartBerandaPenduduk'), {
+    type:'bar',
+    data:{ labels: sorted.map(d=>d.kecamatan), datasets:[{ data: sorted.map(d=>d.jumlah), backgroundColor:'#eb6834', borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:9}, autoSkip:false, maxRotation:60, minRotation:40}}, y:{grid:{color:'#eee'}} } }
+  });
+
+  const k = DATA.kemiskinan;
+  new Chart(document.getElementById('chartBerandaKemiskinan'), {
+    type:'line',
+    data:{ labels:k.map(d=>d.tahun), datasets:[{ data:k.map(d=>d.persen), borderColor:'#2a78d6', backgroundColor:'rgba(42,120,214,.1)', fill:true, tension:.3, pointRadius:3 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ticks:{callback:v=>v+'%'}, grid:{color:'#eee'}} } }
+  });
+
+  const t = DATA.tenagakerja;
+  new Chart(document.getElementById('chartBerandaTK'), {
+    type:'line',
+    data:{ labels:t.map(d=>d.tahun), datasets:[
+      { label:'TPAK', data:t.map(d=>d.tpak), borderColor:'#1baf7a', tension:.3, pointRadius:3 },
+      { label:'TPT', data:t.map(d=>d.tpt), borderColor:'#e34948', tension:.3, pointRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}}}, scales:{y:{ticks:{callback:v=>v+'%'}, grid:{color:'#eee'}}} }
+  });
+
+  const statusCount = {};
+  DATA.csr.forEach(c=>{ statusCount[c.status] = (statusCount[c.status]||0)+1; });
+  new Chart(document.getElementById('chartBerandaCSR'), {
+    type:'doughnut',
+    data:{ labels:Object.keys(statusCount), datasets:[{ data:Object.values(statusCount), backgroundColor:['#1baf7a','#eda100','#898781'] }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}}} }
+  });
+  } catch(e){ console.error('Beranda error:', e); }
+})();
+
+// ============ PENDUDUK ============
+function initMapPenduduk(){
+  try{
+    makeMap('mapPenduduk', DATA.penduduk, 'jumlah',
+      d=>`<b>${d.kecamatan}</b><br>Penduduk: ${fmtNum(d.jumlah)} jiwa<br>Sex ratio: ${d.sexRatio}<br>Laju: ${d.laju}%`, '#eb6834');
+  } catch(e){ console.error('initMapPenduduk error:', e); }
+}
+document.getElementById('pendudukTotalTxt').textContent = fmtNum(DATA.pendudukTotal);
+
+(function(){
+  try{
+  const sorted = [...DATA.penduduk].sort((a,b)=>b.jumlah-a.jumlah);
+  new Chart(document.getElementById('chartPendudukBar'), {
+    type:'bar',
+    data:{ labels: sorted.map(d=>d.kecamatan), datasets:[{ data: sorted.map(d=>d.jumlah), backgroundColor:'#2a78d6', borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:'#eee'}} } }
+  });
+
+  new Chart(document.getElementById('chartLakiPerempuan'), {
+    type:'bar',
+    data:{ labels: sorted.map(d=>d.kecamatan), datasets:[
+      { label:'Laki-laki', data: sorted.map(d=>d.laki), backgroundColor:'#2a78d6', borderRadius:3 },
+      { label:'Perempuan', data: sorted.map(d=>d.perempuan), backgroundColor:'#e87ba4', borderRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10,font:{size:9}}}}, scales:{x:{ticks:{font:{size:8}, maxRotation:60}}} }
+  });
+
+  const sortedLaju = [...DATA.penduduk].sort((a,b)=>b.laju-a.laju);
+  new Chart(document.getElementById('chartLaju'), {
+    type:'bar',
+    data:{ labels: sortedLaju.map(d=>d.kecamatan), datasets:[{ data: sortedLaju.map(d=>d.laju), backgroundColor:'#eda100', borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{font:{size:8}, maxRotation:60}}} }
+  });
+
+  const sortedSex = [...DATA.penduduk].sort((a,b)=>b.sexRatio-a.sexRatio);
+  new Chart(document.getElementById('chartSexRatio'), {
+    type:'bar',
+    data:{ labels: sortedSex.map(d=>d.kecamatan), datasets:[{ data: sortedSex.map(d=>d.sexRatio), backgroundColor:'#e87ba4', borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{min:90, grid:{color:'#eee'}}} }
+  });
+
+  new Chart(document.getElementById('chartDistribusi'), {
+    type:'bar',
+    data:{ labels: sorted.map(d=>d.kecamatan), datasets:[{ data: sorted.map(d=>d.distribusi), backgroundColor:'#8A3612', borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ticks:{callback:v=>v+'%'}, grid:{color:'#eee'}} } }
+  });
+  } catch(e){ console.error('Penduduk error:', e); }
+})();
+
+// ============ KEMISKINAN ============
+function initMapKemiskinan(){
+  try{
+    const k = DATA.kemiskinan;
+    const last = k[k.length-1];
+    const map = L.map('mapKemiskinan').setView([-1.85,116.15], 8.3);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap', maxZoom:18}).addTo(map);
+    const m = L.circleMarker([-1.85,116.15], {radius:22, fillColor:'#e34948', color:'#8A3612', weight:1.5, fillOpacity:.75}).addTo(map);
+    m.bindPopup(`<b>Kabupaten Paser</b><br>Persentase Miskin ${last.tahun}: ${last.persen.toFixed(2)}%<br>Jumlah Penduduk Miskin: ${last.jumlah.toFixed(2)} ribu jiwa<br>Garis Kemiskinan: Rp ${fmtNum(last.garis)}/kapita/bulan`).openPopup();
+    setTimeout(()=>map.invalidateSize(), 100);
+  } catch(e){
+    console.error('initMapKemiskinan error:', e);
+    const el = document.getElementById('mapKemiskinan');
+    if(el) el.innerHTML = '<div style="padding:16px;color:#7A6F63;font-size:12px;">Peta tidak dapat dimuat. Data lain tetap dapat digunakan.</div>';
+  }
+}
+
+(function(){
+  try{
+  const k = DATA.kemiskinan;
+  const last = k[k.length-1], first = k[0];
+  document.getElementById('kemiskinan-kpi').innerHTML = [
+    kpiCard('Penduduk Miskin '+last.tahun, last.jumlah.toFixed(2)+' ribu jiwa'),
+    kpiCard('Persentase Miskin '+last.tahun, last.persen.toFixed(2)+'%'),
+    kpiCard('Garis Kemiskinan '+last.tahun, 'Rp '+fmtNum(last.garis)+'/kap/bln'),
+    kpiCard('Perubahan sejak '+first.tahun, (last.persen-first.persen).toFixed(2)+' poin', true),
+  ].join('');
+
+  const deltas = k.slice(1).map((d,i)=>({ tahun:d.tahun, delta:+(d.persen-k[i].persen).toFixed(2) }));
+  new Chart(document.getElementById('chartKemiskinanDelta'), {
+    type:'bar',
+    data:{ labels:deltas.map(d=>d.tahun), datasets:[{ data:deltas.map(d=>d.delta),
+      backgroundColor:deltas.map(d=>d.delta<0?'#1baf7a':'#e34948'), borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>(ctx.raw>0?'+':'')+ctx.raw+' poin dibanding tahun sebelumnya'}}},
+      scales:{ y:{ticks:{callback:v=>v+' poin'}, grid:{color:'#eee'}} } }
+  });
+
+  new Chart(document.getElementById('chartKemiskinanPersen'), {
+    data:{ labels:k.map(d=>d.tahun), datasets:[
+      { type:'bar', label:'Jumlah (ribu jiwa)', data:k.map(d=>d.jumlah), backgroundColor:'#2a78d6', borderRadius:4, yAxisID:'y' },
+      { type:'line', label:'Persentase (%)', data:k.map(d=>d.persen), borderColor:'#e34948', tension:.3, pointRadius:4, yAxisID:'y1' }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+      scales:{ y:{position:'left', grid:{color:'#eee'}, title:{display:true,text:'ribu jiwa'}}, y1:{position:'right', grid:{display:false}, title:{display:true,text:'%'}} } }
+  });
+
+  new Chart(document.getElementById('chartGarisKemiskinan'), {
+    type:'bar',
+    data:{ labels:k.map(d=>d.tahun), datasets:[{ data:k.map(d=>d.garis), backgroundColor:'#eda100', borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>'Rp '+fmtNum(ctx.raw)}}}, scales:{ y:{grid:{color:'#eee'}, ticks:{callback:v=>fmtNum(v)}} } }
+  });
+
+  new Chart(document.getElementById('chartP1P2'), {
+    type:'line',
+    data:{ labels:k.map(d=>d.tahun), datasets:[
+      { label:'P1 (Kedalaman)', data:k.map(d=>d.p1), borderColor:'#2a78d6', tension:.3, pointRadius:4 },
+      { label:'P2 (Keparahan)', data:k.map(d=>d.p2), borderColor:'#e34948', borderDash:[5,3], tension:.3, pointRadius:4 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{ x:{grid:{color:'#eee'}}, y:{grid:{color:'#eee'}} } }
+  });
+  } catch(e){ console.error('Kemiskinan error:', e); }
+})();
+
+// ============ KESEHATAN ============
+function initMapKesehatan(){
+  try{
+    const points = DATA.kesehatan.map(h=>{
+      const p = DATA.penduduk.find(x=>x.kecamatan===h.kecamatan) || {};
+      return { ...h, totalFasilitas: h.rs+h.puskesmas+h.pustu+h.poskesdes, lat:p.lat, lng:p.lng };
+    });
+    makeMap('mapKesehatan', points, 'totalFasilitas',
+      d=>`<b>${d.kecamatan}</b><br>RS: ${d.rs} | Puskesmas: ${d.puskesmas}<br>Pustu: ${d.pustu} | Poskesdes: ${d.poskesdes}<br>Dokter: ${d.dokter}`, '#2a78d6');
+  } catch(e){ console.error('initMapKesehatan error:', e); }
+}
+(function(){
+  try{
+  const h = DATA.kesehatan;
+  const totalRS = h.reduce((s,d)=>s+d.rs,0);
+  const totalDokter = h.reduce((s,d)=>s+d.dokter,0);
+  const totalPosyandu = h.reduce((s,d)=>s+d.posyandu,0);
+  const totalPerawat = h.reduce((s,d)=>s+d.perawat,0);
+  document.getElementById('kesehatan-kpi').innerHTML = [
+    kpiCard('Total Rumah Sakit', totalRS),
+    kpiCard('Total Dokter', totalDokter),
+    kpiCard('Total Posyandu', totalPosyandu),
+    kpiCard('Total Perawat', totalPerawat, true),
+  ].join('');
+
+  new Chart(document.getElementById('chartFasilitasUtama'), {
+    type:'bar',
+    data:{ labels:h.map(d=>d.kecamatan), datasets:[
+      { label:'RS', data:h.map(d=>d.rs), backgroundColor:'#e34948', borderRadius:3 },
+      { label:'Puskesmas', data:h.map(d=>d.puskesmas), backgroundColor:'#2a78d6', borderRadius:3 },
+      { label:'Pustu', data:h.map(d=>d.pustu), backgroundColor:'#1baf7a', borderRadius:3 },
+      { label:'Poskesdes', data:h.map(d=>d.poskesdes), backgroundColor:'#eda100', borderRadius:3 }
+    ]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{color:'#eee'}}} }
+  });
+
+  new Chart(document.getElementById('chartFasilitasPendukung'), {
+    type:'bar',
+    data:{ labels:h.map(d=>d.kecamatan), datasets:[
+      { label:'Posyandu', data:h.map(d=>d.posyandu), backgroundColor:'#eda100', borderRadius:3 },
+      { label:'Klinik', data:h.map(d=>d.klinik), backgroundColor:'#4a3aa7', borderRadius:3 },
+      { label:'Apotek', data:h.map(d=>d.apotek), backgroundColor:'#e87ba4', borderRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10,font:{size:9}}}}, scales:{x:{ticks:{font:{size:8}, maxRotation:60}}} }
+  });
+
+  new Chart(document.getElementById('chartTenagaKesehatan'), {
+    type:'bar',
+    data:{ labels:h.map(d=>d.kecamatan), datasets:[
+      { label:'Dokter', data:h.map(d=>d.dokter), backgroundColor:'#e34948', borderRadius:3 },
+      { label:'Dokter Gigi', data:h.map(d=>d.doktergigi), backgroundColor:'#2a78d6', borderRadius:3 },
+      { label:'Bidan', data:h.map(d=>d.bidan), backgroundColor:'#4a3aa7', borderRadius:3 },
+      { label:'Perawat', data:h.map(d=>d.perawat), backgroundColor:'#1e7d3a', borderRadius:3 },
+      { label:'Farmasi', data:h.map(d=>d.farmasi), backgroundColor:'#eda100', borderRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10,font:{size:9}}}}, scales:{x:{ticks:{font:{size:8}, maxRotation:60}}} }
+  });
+
+  document.getElementById('kesehatanTableBody').innerHTML = h.map(d=>`
+    <tr><td>${d.kecamatan}</td><td>${d.rs}</td><td>${d.puskesmas}</td><td>${d.pustu}</td><td>${d.poskesdes}</td>
+    <td>${d.posyandu}</td><td>${d.klinik}</td><td>${d.apotek}</td><td>${d.dokter}</td><td>${d.doktergigi}</td>
+    <td>${d.bidan}</td><td>${d.perawat}</td><td>${d.farmasi}</td></tr>`).join('');
+  } catch(e){ console.error('Kesehatan error:', e); }
+})();
+
+// ============ PENDIDIKAN ============
+function initMapPendidikan(){
+  try{
+    const points = DATA.pendidikan.map(d=>{
+      const p = DATA.penduduk.find(x=>x.kecamatan===d.kecamatan) || {};
+      return { ...d, totalSekolah: d.sd+d.smp+d.sma+d.smk, lat:p.lat, lng:p.lng };
+    });
+    makeMap('mapPendidikan', points, 'totalSekolah',
+      d=>`<b>${d.kecamatan}</b><br>Total Sekolah: ${d.totalSekolah}<br>SD: ${d.sd} | SMP: ${d.smp} | SMA: ${d.sma} | SMK: ${d.smk}<br>Total Murid: ${fmtNum(d.muridsd+d.muridsmp+d.muridsma+d.muridsmk)}`, '#4a3aa7');
+  } catch(e){ console.error('initMapPendidikan error:', e); }
+}
+
+(function(){
+  try{
+  const p = DATA.pendidikan;
+  const totalSekolah = p.reduce((s,d)=>s+d.sd+d.smp+d.sma+d.smk,0);
+  const totalGuru = p.reduce((s,d)=>s+d.gurusd+d.gurusmp+d.gurusma+d.gurusmk,0);
+  const totalMurid = p.reduce((s,d)=>s+d.muridsd+d.muridsmp+d.muridsma+d.muridsmk,0);
+  document.getElementById('pendidikan-kpi').innerHTML = [
+    kpiCard('Total Sekolah', totalSekolah),
+    kpiCard('Total Guru', fmtNum(totalGuru)),
+    kpiCard('Total Murid', fmtNum(totalMurid)),
+    kpiCard('Rasio Murid:Guru', (totalMurid/totalGuru).toFixed(1), true),
+  ].join('');
+
+  const jenjangTotals = {
+    SD: p.reduce((s,d)=>s+d.sd,0),
+    SMP: p.reduce((s,d)=>s+d.smp,0),
+    SMA: p.reduce((s,d)=>s+d.sma,0),
+    SMK: p.reduce((s,d)=>s+d.smk,0),
+  };
+  new Chart(document.getElementById('chartProporsiJenjang'), {
+    type:'doughnut',
+    data:{ labels:Object.keys(jenjangTotals), datasets:[{ data:Object.values(jenjangTotals), backgroundColor:['#2a78d6','#1baf7a','#eda100','#4a3aa7'] }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}},
+      tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.raw+' sekolah'}}} }
+  });
+
+  new Chart(document.getElementById('chartSekolah'), {
+    type:'bar',
+    data:{ labels:p.map(d=>d.kecamatan), datasets:[
+      { label:'SD', data:p.map(d=>d.sd), backgroundColor:'#2a78d6', borderRadius:3 },
+      { label:'SMP', data:p.map(d=>d.smp), backgroundColor:'#1baf7a', borderRadius:3 },
+      { label:'SMA', data:p.map(d=>d.sma), backgroundColor:'#eda100', borderRadius:3 },
+      { label:'SMK', data:p.map(d=>d.smk), backgroundColor:'#4a3aa7', borderRadius:3 }
+    ]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{color:'#eee'}}} }
+  });
+
+  new Chart(document.getElementById('chartGuru'), {
+    type:'bar',
+    data:{ labels:p.map(d=>d.kecamatan), datasets:[
+      { label:'SD', data:p.map(d=>d.gurusd), backgroundColor:'#2a78d6', borderRadius:3 },
+      { label:'SMP', data:p.map(d=>d.gurusmp), backgroundColor:'#1baf7a', borderRadius:3 },
+      { label:'SMA', data:p.map(d=>d.gurusma), backgroundColor:'#eda100', borderRadius:3 },
+      { label:'SMK', data:p.map(d=>d.gurusmk), backgroundColor:'#4a3aa7', borderRadius:3 }
+    ]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{color:'#eee'}}} }
+  });
+
+  new Chart(document.getElementById('chartMurid'), {
+    type:'bar',
+    data:{ labels:p.map(d=>d.kecamatan), datasets:[
+      { label:'SD', data:p.map(d=>d.muridsd), backgroundColor:'#2a78d6', borderRadius:3 },
+      { label:'SMP', data:p.map(d=>d.muridsmp), backgroundColor:'#1baf7a', borderRadius:3 },
+      { label:'SMA', data:p.map(d=>d.muridsma), backgroundColor:'#eda100', borderRadius:3 },
+      { label:'SMK', data:p.map(d=>d.muridsmk), backgroundColor:'#4a3aa7', borderRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10,font:{size:9}}}}, scales:{x:{ticks:{font:{size:8}, maxRotation:60}}} }
+  });
+
+  const rasio = p.map(d=>{
+    const totalMurid2 = d.muridsd+d.muridsmp+d.muridsma+d.muridsmk;
+    const totalGuru2 = d.gurusd+d.gurusmp+d.gurusma+d.gurusmk;
+    return { kecamatan:d.kecamatan, rasio: totalGuru2? +(totalMurid2/totalGuru2).toFixed(1) : 0 };
+  }).sort((a,b)=>b.rasio-a.rasio);
+  new Chart(document.getElementById('chartRasioMuridGuru'), {
+    type:'bar',
+    data:{ labels:rasio.map(d=>d.kecamatan), datasets:[{ data:rasio.map(d=>d.rasio), backgroundColor:'#8A3612', borderRadius:3 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{font:{size:8}, maxRotation:60}}} }
+  });
+
+  document.getElementById('pendidikanTableBody').innerHTML = p.map(d=>`
+    <tr><td>${d.kecamatan}</td><td>${d.sd}</td><td>${d.gurusd}</td><td>${fmtNum(d.muridsd)}</td>
+    <td>${d.smp}</td><td>${d.gurusmp}</td><td>${fmtNum(d.muridsmp)}</td>
+    <td>${d.sma}</td><td>${d.gurusma}</td><td>${fmtNum(d.muridsma)}</td>
+    <td>${d.smk}</td><td>${d.gurusmk}</td><td>${fmtNum(d.muridsmk)}</td></tr>`).join('');
+  } catch(e){ console.error('Pendidikan error:', e); }
+})();
+
+// ============ TENAGA KERJA ============
+function initMapTenagaKerja(){
+  try{
+    const t = DATA.tenagakerja;
+    const last = t[t.length-1];
+    const map = L.map('mapTenagaKerja').setView([-1.85,116.15], 8.3);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap', maxZoom:18}).addTo(map);
+    const m = L.circleMarker([-1.85,116.15], {radius:22, fillColor:'#1baf7a', color:'#8A3612', weight:1.5, fillOpacity:.75}).addTo(map);
+    m.bindPopup(`<b>Kabupaten Paser</b><br>TPAK ${last.tahun}: ${last.tpak.toFixed(2)}%<br>TPT ${last.tahun}: ${last.tpt.toFixed(2)}%<br>Angkatan Kerja: ${fmtNum(last.angkatankerja)} jiwa<br>Penganggur: ${fmtNum(last.penganggur)} jiwa`).openPopup();
+    setTimeout(()=>map.invalidateSize(), 100);
+  } catch(e){
+    console.error('initMapTenagaKerja error:', e);
+    const el = document.getElementById('mapTenagaKerja');
+    if(el) el.innerHTML = '<div style="padding:16px;color:#7A6F63;font-size:12px;">Peta tidak dapat dimuat. Data lain tetap dapat digunakan.</div>';
+  }
+}
+
+(function(){
+  try{
+  const t = DATA.tenagakerja;
+  const last = t[t.length-1];
+  document.getElementById('tk-kpi').innerHTML = [
+    kpiCard('TPAK '+last.tahun, last.tpak.toFixed(2)+'%'),
+    kpiCard('TPT '+last.tahun, last.tpt.toFixed(2)+'%'),
+    kpiCard('Angkatan Kerja '+last.tahun, fmtNum(last.angkatankerja)),
+    kpiCard('Penganggur '+last.tahun, fmtNum(last.penganggur), true),
+  ].join('');
+
+  new Chart(document.getElementById('chartKomposisiTK'), {
+    type:'doughnut',
+    data:{ labels:['Bekerja','Penganggur','Bukan Angkatan Kerja'], datasets:[{
+      data:[last.bekerja, last.penganggur, Math.max(last.usiakerja-last.angkatankerja,0)],
+      backgroundColor:['#1baf7a','#e34948','#c9c2b4'] }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}},
+      tooltip:{callbacks:{label:ctx=>ctx.label+': '+fmtNum(ctx.raw)+' jiwa'}}} }
+  });
+
+  new Chart(document.getElementById('chartTPAKTPT'), {
+    type:'line',
+    data:{ labels:t.map(d=>d.tahun), datasets:[
+      { label:'TPAK', data:t.map(d=>d.tpak), borderColor:'#2a78d6', tension:.3, pointRadius:4 },
+      { label:'TPT', data:t.map(d=>d.tpt), borderColor:'#e34948', borderDash:[5,3], tension:.3, pointRadius:4 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{y:{ticks:{callback:v=>v+'%'}, grid:{color:'#eee'}}} }
+  });
+
+  new Chart(document.getElementById('chartBekerja'), {
+    type:'bar',
+    data:{ labels:t.map(d=>d.tahun), datasets:[
+      { label:'Bekerja', data:t.map(d=>d.bekerja), backgroundColor:'#1baf7a', borderRadius:3 },
+      { label:'Penganggur', data:t.map(d=>d.penganggur), backgroundColor:'#e34948', borderRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{ x:{grid:{color:'#eee'}}, y:{grid:{color:'#eee'}} } }
+  });
+
+  new Chart(document.getElementById('chartUsiaKerja'), {
+    type:'bar',
+    data:{ labels:t.map(d=>d.tahun), datasets:[
+      { label:'Penduduk Usia Kerja', data:t.map(d=>d.usiakerja), backgroundColor:'#8A3612', borderRadius:3 },
+      { label:'Angkatan Kerja', data:t.map(d=>d.angkatankerja), backgroundColor:'#eda100', borderRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{ x:{grid:{color:'#eee'}}, y:{grid:{color:'#eee'}} } }
+  });
+  } catch(e){ console.error('Tenaga Kerja error:', e); }
+})();
+
+// ============ DANA CSR ============
+function initMapCSR(){
+  try{
+    const byKec = {};
+    DATA.csr.forEach(c=>{
+      // Peta hanya punya koordinat di level Kecamatan, jadi cocokkan ke field
+      // mana pun (Lokasi Binaan atau Desa/Kelurahan) yang memang bernama kecamatan.
+      const kecName = KEC_COORDS[c.kecamatan] ? c.kecamatan : (KEC_COORDS[c.desa] ? c.desa : null);
+      if(kecName) byKec[kecName] = (byKec[kecName]||0) + c.anggaran;
+    });
+    const points = DATA.penduduk.map(p=>({ kecamatan:p.kecamatan, lat:p.lat, lng:p.lng, anggaran: byKec[p.kecamatan]||0 }));
+    makeMap('mapCSR', points, 'anggaran', d=>`<b>${d.kecamatan}</b><br>Total anggaran CSR: ${fmtRupiah(d.anggaran)}`, '#eb6834');
+  } catch(e){ console.error('initMapCSR error:', e); }
+}
+
+let csrPage = 1;
+const CSR_PAGE_SIZE = 15;
+
+function populateDesaOptions(lokasiFilter){
+  const sel = document.getElementById('filterDesa');
+  const current = sel.value;
+  let desas = DATA.csr.filter(c=>!lokasiFilter || c.kecamatan===lokasiFilter).map(c=>c.desa);
+  desas = [...new Set(desas)].sort();
+  sel.innerHTML = '<option value="">Semua Desa/Kelurahan</option>' + desas.map(d=>`<option value="${d}">${d}</option>`).join('');
+  if(desas.includes(current)) sel.value = current;
+}
+
+function renderCSR(){
+  const kec = document.getElementById('filterLokasiBinaan').value;
+  const desa = document.getElementById('filterDesa').value;
+  const tahun = document.getElementById('filterTahun').value;
+  const kat = document.getElementById('filterKategori').value;
+  const status = document.getElementById('filterStatus').value;
+  const q = document.getElementById('filterSearch').value.toLowerCase().trim();
+
+  let rows = DATA.csr.filter(c=>
+    (!kec || c.kecamatan===kec) &&
+    (!desa || c.desa===desa) &&
+    (!tahun || String(c.tahun)===tahun) &&
+    (!kat || c.kategori===kat) &&
+    (!status || c.status===status) &&
+    (!q || c.program.toLowerCase().includes(q) || c.perusahaan.toLowerCase().includes(q) || c.desa.toLowerCase().includes(q))
+  );
+  document.getElementById('csrCount').textContent = rows.length;
+
+  const totalAnggaran = rows.reduce((s,c)=>s+c.anggaran,0);
+  const totalPenerima = rows.reduce((s,c)=>s+c.penerima,0);
+  const desaSet = new Set(rows.map(c=>c.desa));
+  document.getElementById('csr-kpi').innerHTML = [
+    kpiCard('Total Anggaran CSR', fmtRupiah(totalAnggaran), true),
+    kpiCard('Total Program', rows.length),
+    kpiCard('Penerima Manfaat', fmtNum(totalPenerima)+' jiwa'),
+    kpiCard('Desa Tersentuh', desaSet.size),
+  ].join('');
+
+  const byLokasi = {};
+  rows.forEach(c=>{ byLokasi[c.kecamatan] = (byLokasi[c.kecamatan]||0) + c.anggaran; });
+  const lokasiSorted = Object.entries(byLokasi).sort((a,b)=>b[1]-a[1]);
+  try{
+    if(window._chartCSRKec) window._chartCSRKec.destroy();
+    window._chartCSRKec = new Chart(document.getElementById('chartCSRLokasiBinaan'), {
+      type:'bar',
+      data:{ labels:lokasiSorted.map(d=>d[0]), datasets:[{ data:lokasiSorted.map(d=>d[1]), backgroundColor:'#eb6834', borderRadius:4 }] },
+      options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>fmtRupiah(ctx.raw)}}}, scales:{x:{grid:{color:'#eee'}, ticks:{callback:v=>fmtRupiah(v)}}} }
+    });
+  } catch(e){ console.error('chartCSRLokasiBinaan error:', e); }
+
+  const byKat = {};
+  rows.forEach(c=>{ byKat[c.kategori] = (byKat[c.kategori]||0) + c.anggaran; });
+  try{
+    if(window._chartCSRKat) window._chartCSRKat.destroy();
+    window._chartCSRKat = new Chart(document.getElementById('chartCSRKategori'), {
+      type:'doughnut',
+      data:{ labels:Object.keys(byKat), datasets:[{ data:Object.values(byKat), backgroundColor:PALETTE }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{font:{size:10}}},
+        tooltip:{callbacks:{label:ctx=>ctx.label+': '+fmtRupiah(ctx.raw)}}} }
+    });
+  } catch(e){ console.error('chartCSRKategori error:', e); }
+
+  const byTahun = {};
+  rows.forEach(c=>{ byTahun[c.tahun] = (byTahun[c.tahun]||0) + c.anggaran; });
+  const tahunSorted = Object.entries(byTahun).sort((a,b)=>a[0]-b[0]);
+  try{
+    if(window._chartCSRTahun) window._chartCSRTahun.destroy();
+    window._chartCSRTahun = new Chart(document.getElementById('chartCSRTahun'), {
+      type:'bar',
+      data:{ labels:tahunSorted.map(d=>d[0]), datasets:[{ data:tahunSorted.map(d=>d[1]), backgroundColor:'#2a78d6', borderRadius:4 }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>fmtRupiah(ctx.raw)}}}, scales:{y:{grid:{color:'#eee'}, ticks:{callback:v=>fmtRupiah(v)}}} }
+    });
+  } catch(e){ console.error('chartCSRTahun error:', e); }
+
+  const byStatus = {};
+  rows.forEach(c=>{ byStatus[c.status] = (byStatus[c.status]||0)+1; });
+  try{
+    if(window._chartCSRStatus) window._chartCSRStatus.destroy();
+    window._chartCSRStatus = new Chart(document.getElementById('chartCSRStatus'), {
+      type:'bar',
+      data:{ labels:Object.keys(byStatus), datasets:[{ data:Object.values(byStatus), backgroundColor:['#1baf7a','#eda100','#898781'], borderRadius:4 }] },
+      options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{color:'#eee'}}} }
+    });
+  } catch(e){ console.error('chartCSRStatus error:', e); }
+
+  rows.sort((a,b)=>b.anggaran-a.anggaran);
+  const totalPages = Math.max(1, Math.ceil(rows.length/CSR_PAGE_SIZE));
+  if(csrPage>totalPages) csrPage = totalPages;
+  const pageRows = rows.slice((csrPage-1)*CSR_PAGE_SIZE, csrPage*CSR_PAGE_SIZE);
+  document.getElementById('csrTableBody').innerHTML = pageRows.length ? pageRows.map(c=>`
+    <tr>
+      <td>${c.kecamatan}</td><td>${c.desa}</td><td>${c.program}</td><td>${c.kategori}</td>
+      <td>${c.perusahaan}</td><td>${c.tahun}</td><td>${fmtRupiah(c.anggaran)}</td><td>${fmtNum(c.penerima)}</td>
+      <td><span class="status-badge status-${c.status}">${c.status}</span></td>
+    </tr>`).join('') : '<tr><td colspan="9" style="text-align:center; color:var(--muted); padding:20px;">Tidak ada program yang cocok dengan filter ini.</td></tr>';
+  document.getElementById('pageInfo').textContent = `Halaman ${csrPage} dari ${totalPages}`;
+  document.getElementById('prevPage').disabled = csrPage<=1;
+  document.getElementById('nextPage').disabled = csrPage>=totalPages;
+}
+
+function renderDesaSummary(key){
+  const resultEl = document.getElementById('desaSummaryResult');
+  if(!key){
+    resultEl.innerHTML = '<div class="desa-summary-empty">Pilih salah satu desa/kelurahan pada dropdown di atas untuk melihat ringkasan lengkap Dana CSR di desa tersebut (total anggaran, jumlah program, penerima manfaat, dan rincian program).</div>';
+    if(window._chartDesaSummary){ window._chartDesaSummary.destroy(); window._chartDesaSummary = null; }
+    return;
+  }
+  const [kecamatan, desa] = key.split('||');
+  const rows = DATA.csr.filter(c=>c.kecamatan===kecamatan && c.desa===desa).sort((a,b)=>b.anggaran-a.anggaran);
+  const totalAnggaran = rows.reduce((s,c)=>s+c.anggaran,0);
+  const totalPenerima = rows.reduce((s,c)=>s+c.penerima,0);
+  const perusahaanSet = new Set(rows.map(c=>c.perusahaan));
+
+  resultEl.innerHTML = `
+    <div class="desa-summary-grid">
+      ${kpiCard('Lokasi Binaan', kecamatan)}
+      ${kpiCard('Desa/Kelurahan', desa)}
+      ${kpiCard('Total Anggaran CSR', fmtRupiah(totalAnggaran))}
+      ${kpiCard('Jumlah Program', rows.length)}
+    </div>
+    <div class="desa-summary-body">
+      <div><div class="chart-wrap tall"><canvas id="chartDesaSummary"></canvas></div></div>
+      <div>
+        <div class="section-label" style="margin-top:0;">Rincian Program di ${kecamatan}</div>
+        <div style="height:8px"></div>
+        <div class="desa-program-list">
+          ${rows.map(c=>`
+            <div class="desa-program-item">
+              <div class="top"><span>${c.program}</span><span class="status-badge status-${c.status}">${c.status}</span></div>
+              <div class="meta">${c.kategori} · ${c.perusahaan} · ${c.tahun}</div>
+              <div class="meta">Anggaran: ${fmtRupiah(c.anggaran)} · Penerima: ${fmtNum(c.penerima)} jiwa</div>
+            </div>`).join('')}
+        </div>
+        <div class="note">Penerima manfaat total: <b>${fmtNum(totalPenerima)} jiwa</b> · Perusahaan terlibat: <b>${perusahaanSet.size}</b></div>
+      </div>
+    </div>`;
+
+  const byKat = {};
+  rows.forEach(c=>{ byKat[c.kategori] = (byKat[c.kategori]||0) + c.anggaran; });
+  try{
+    if(window._chartDesaSummary) window._chartDesaSummary.destroy();
+    window._chartDesaSummary = new Chart(document.getElementById('chartDesaSummary'), {
+      type:'doughnut',
+      data:{ labels:Object.keys(byKat), datasets:[{ data:Object.values(byKat), backgroundColor:PALETTE }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{
+        title:{display:true, text:'Anggaran per Kategori Program', font:{size:12}},
+        legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}},
+        tooltip:{callbacks:{label:ctx=>ctx.label+': '+fmtRupiah(ctx.raw)}}} }
+    });
+  } catch(e){ console.error('chartDesaSummary error:', e); }
+}
+
+(function(){
+  try{
+  const lokasiBinaans = [...new Set(DATA.csr.map(c=>c.kecamatan))].sort();
+  const tahuns = [...new Set(DATA.csr.map(c=>c.tahun))].sort();
+  const kategoris = [...new Set(DATA.csr.map(c=>c.kategori))].sort();
+  const statuses = [...new Set(DATA.csr.map(c=>c.status))].sort();
+
+  document.getElementById('filterLokasiBinaan').innerHTML += lokasiBinaans.map(k=>`<option value="${k}">${k}</option>`).join('');
+  document.getElementById('filterTahun').innerHTML += tahuns.map(t=>`<option value="${t}">${t}</option>`).join('');
+  document.getElementById('filterKategori').innerHTML += kategoris.map(k=>`<option value="${k}">${k}</option>`).join('');
+  document.getElementById('filterStatus').innerHTML += statuses.map(s=>`<option value="${s}">${s}</option>`).join('');
+  populateDesaOptions('');
+
+  const desaKeyMap = new Map();
+  DATA.csr.forEach(c=>{ desaKeyMap.set(c.kecamatan+'||'+c.desa, {kecamatan:c.kecamatan, desa:c.desa}); });
+  const desaKeys = [...desaKeyMap.entries()].sort((a,b)=>
+    a[1].kecamatan===b[1].kecamatan ? a[1].desa.localeCompare(b[1].desa) : a[1].kecamatan.localeCompare(b[1].kecamatan));
+  const desaSummarySelect = document.getElementById('desaSummarySelect');
+  desaSummarySelect.innerHTML = '<option value="">— Pilih desa/kelurahan —</option>' +
+    desaKeys.map(([key,v])=>`<option value="${key}">${v.kecamatan} — ${v.desa}</option>`).join('');
+  desaSummarySelect.addEventListener('change', ()=>{ renderDesaSummary(desaSummarySelect.value); });
+
+  document.getElementById('filterLokasiBinaan').addEventListener('change', ()=>{
+    populateDesaOptions(document.getElementById('filterLokasiBinaan').value);
+    csrPage=1; renderCSR();
+  });
+  ['filterDesa','filterTahun','filterKategori','filterStatus'].forEach(id=>{
+    document.getElementById(id).addEventListener('change', ()=>{ csrPage=1; renderCSR(); });
+  });
+  document.getElementById('filterSearch').addEventListener('input', ()=>{ csrPage=1; renderCSR(); });
+  document.getElementById('resetFilter').addEventListener('click', ()=>{
+    document.getElementById('filterLokasiBinaan').value = '';
+    populateDesaOptions('');
+    document.getElementById('filterDesa').value = '';
+    document.getElementById('filterTahun').value = '';
+    document.getElementById('filterKategori').value = '';
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterSearch').value = '';
+    csrPage = 1; renderCSR();
+  });
+  document.getElementById('prevPage').addEventListener('click', ()=>{ if(csrPage>1){ csrPage--; renderCSR(); } });
+  document.getElementById('nextPage').addEventListener('click', ()=>{ csrPage++; renderCSR(); });
+  renderCSR();
+  } catch(e){ console.error('CSR filters/dropdown error:', e); }
+})();
+
+// ============ UPDATE DATA (.xlsx) — biar tinggal upload & refresh ============
+const KEC_COORDS = {};
+DEFAULT_DATA.penduduk.forEach(p=>{ KEC_COORDS[p.kecamatan] = {lat:p.lat, lng:p.lng}; });
+
+function excelNum(v){
+  if(v==null || v==='-' || v==='') return 0;
+  if(typeof v === 'number') return v;
+  const n = parseFloat(String(v).replace(/[^0-9.\-]/g,''));
+  return isNaN(n) ? 0 : n;
+}
+function parseRupiah(v){
+  if(typeof v === 'number') return v;
+  const n = parseInt(String(v).replace(/[^0-9]/g,''), 10);
+  return isNaN(n) ? 0 : n;
+}
+function extractYear(v){
+  const m = String(v).match(/(\d{4})/);
+  return m ? m[1] : String(v);
+}
+
+const REQUIRED_SHEETS = ['Data Kependudukan','Data Kemiskinan','Data Kesehatan','Data Pendidikan','Data Tenaga Kerja','Data Dana CSR'];
+
+function buildDataFromWorkbook(wb){
+  const missing = REQUIRED_SHEETS.filter(n => !wb.SheetNames.includes(n));
+  if(missing.length) throw new Error('Sheet tidak ditemukan di file: ' + missing.join(', '));
+
+  const sh = name => XLSX.utils.sheet_to_json(wb.Sheets[name], {defval:null});
+
+  const isKecRow = v => v && String(v).trim() && String(v).trim().toLowerCase() !== 'kabupaten paser';
+  const penduduk = sh('Data Kependudukan').filter(r=>isKecRow(r['Nama Kecamatan'])).map(r=>{
+    const kec = String(r['Nama Kecamatan']).trim();
+    const coord = KEC_COORDS[kec] || {lat:-1.85, lng:116.15};
+    return {
+      kecamatan: kec,
+      jumlah: excelNum(r['Jumlah Penduduk (Jiwa)']),
+      laki: excelNum(r['Jumlah penduduk laki-laki']),
+      perempuan: excelNum(r['Jumlah penduduk perempuan']),
+      distribusi: excelNum(r['Distribusi Penduduk (%)']),
+      laju: excelNum(r['Laju pertumbuhan penduduk']),
+      sexRatio: excelNum(r['Sex ratio']),
+      lat: coord.lat, lng: coord.lng
+    };
+  });
+  const pendudukTotal = penduduk.reduce((s,p)=>s+p.jumlah, 0);
+
+  const kemiskinan = sh('Data Kemiskinan').filter(r=>r['Tahun']).map(r=>({
+    tahun: extractYear(r['Tahun']),
+    jumlah: excelNum(r['Jumlah Penduduk Miskin (ribu jiwa)']),
+    persen: excelNum(r['Persentase Penduduk Miskin (%)']),
+    garis: excelNum(r['Garis Kemiskinan (Rp/kapita/bulan)']),
+    p1: excelNum(r['Indeks Kedalaman Kemiskinan (P1)']),
+    p2: excelNum(r['Indeks Keparahan Kemiskinan (P2)'])
+  }));
+
+  const kesehatan = sh('Data Kesehatan').filter(r=>isKecRow(r['Kecamatan'])).map(r=>({
+    kecamatan: String(r['Kecamatan']).trim(),
+    rs: excelNum(r['Rumah Sakit']), puskesmas: excelNum(r['Puskesmas']), pustu: excelNum(r['Pustu']),
+    poskesdes: excelNum(r['Poskesdes']), posyandu: excelNum(r['Posyandu']), klinik: excelNum(r['Klinik']),
+    apotek: excelNum(r['Apotek']), dokter: excelNum(r['Dokter']), doktergigi: excelNum(r['Dokter Gigi']),
+    bidan: excelNum(r['Bidan']), perawat: excelNum(r['Perawat']), farmasi: excelNum(r['Tenaga Kefarmasian'])
+  }));
+
+  const pendidikan = sh('Data Pendidikan').filter(r=>isKecRow(r['Nama Kecamatan'])).map(r=>({
+    kecamatan: String(r['Nama Kecamatan']).trim(),
+    sd: excelNum(r['Sekolah SD']), gurusd: excelNum(r['Guru SD']), muridsd: excelNum(r['Murid SD']),
+    smp: excelNum(r['Sekolah SMP']), gurusmp: excelNum(r['Guru SMP']), muridsmp: excelNum(r['Murid SMP']),
+    sma: excelNum(r['Sekolah SMA']), gurusma: excelNum(r['Guru SMA']), muridsma: excelNum(r['Murid SMA']),
+    smk: excelNum(r['Sekolah SMK']), gurusmk: excelNum(r['Guru SMK']), muridsmk: excelNum(r['Murid SMK'])
+  }));
+
+  const tenagakerja = sh('Data Tenaga Kerja').filter(r=>r['Tahun']!=null).map(r=>({
+    tahun: excelNum(r['Tahun']),
+    usiakerja: excelNum(r['Penduduk Usia Kerja']), angkatankerja: excelNum(r['Angkatan Kerja']),
+    bekerja: excelNum(r['Bekerja']), penganggur: excelNum(r['Penganggur']),
+    tpak: excelNum(r['TPAK (%)']), tpt: excelNum(r['TPT (%)'])
+  }));
+
+  const csr = sh('Data Dana CSR').filter(r=>r['Lokasi Binaan'] && r['Desa/Kelurahan']).map(r=>({
+    kecamatan: String(r['Lokasi Binaan']).trim(), desa: String(r['Desa/Kelurahan']).trim(),
+    program: r['Nama Program CSR'], kategori: r['Kategori Program'], perusahaan: r['Perusahaan Pemberi CSR'],
+    tahun: excelNum(r['Tahun Pelaksanaan']), anggaran: parseRupiah(r['Anggaran CSR (Rp)']),
+    penerima: excelNum(r['Jumlah Penerima Manfaat (Jiwa)']), status: r['Status Program']
+  }));
+
+  if(!penduduk.length) throw new Error('Sheet "Data Kependudukan" kosong atau kolom "Nama Kecamatan" tidak ditemukan.');
+
+  return { penduduk, pendudukTotal, kemiskinan, kesehatan, pendidikan, tenagakerja, csr };
+}
+
+function setDataStatusText(){
+  const el = document.getElementById('dataStatusText');
+  if(!el) return;
+  if(DATA_META.source === 'custom'){
+    el.innerHTML = '&#9989; Data kustom aktif<br>File: ' + (DATA_META.fileName || '-') + '<br>Diperbarui: ' + (DATA_META.updatedAt || '-');
+  } else {
+    el.textContent = 'Menggunakan data bawaan (belum ada update).';
+  }
+}
+setDataStatusText();
+
+document.getElementById('btnUpdateData').addEventListener('click', ()=>{
+  document.getElementById('fileUpdateData').click();
+});
+
+document.getElementById('fileUpdateData').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+      const newData = buildDataFromWorkbook(wb);
+      const meta = { source:'custom', updatedAt: new Date().toLocaleString('id-ID'), fileName: file.name };
+      localStorage.setItem('paserDashboardData', JSON.stringify(newData));
+      localStorage.setItem('paserDashboardMeta', JSON.stringify(meta));
+      alert('Data berhasil diperbarui! Dashboard akan dimuat ulang dengan data terbaru.');
+      location.reload();
+    }catch(err){
+      console.error(err);
+      alert('Gagal membaca file:\n' + err.message + '\n\nPastikan file .xlsx memakai sheet & nama kolom yang sama persis seperti template awal (Data Kependudukan, Data Kemiskinan, Data Kesehatan, Data Pendidikan, Data Tenaga Kerja, Data Dana CSR).');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+});
+
+document.getElementById('btnResetData').addEventListener('click', ()=>{
+  if(!confirm('Kembalikan dashboard ke data bawaan? Data kustom yang tersimpan di browser ini akan dihapus.')) return;
+  localStorage.removeItem('paserDashboardData');
+  localStorage.removeItem('paserDashboardMeta');
+  location.reload();
+});
+</script>
+</body>
+</html>
